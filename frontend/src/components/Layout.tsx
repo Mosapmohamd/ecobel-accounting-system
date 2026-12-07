@@ -42,10 +42,31 @@ const navItems = [
   },
 ];
 
+/** The open page's name for the top bar and the browser tab: the nav item
+ * whose path is the longest prefix of the current one. */
+function currentPage(pathname: string): { title: string; sub: string } {
+  let best: { title: string; sub: string; len: number } | null = null;
+  for (const section of navItems) {
+    for (const item of section.items) {
+      const exact = 'end' in item && item.end;
+      const hit = exact ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/');
+      if (hit && (!best || item.to.length > best.len)) {
+        best = { title: item.label, sub: section.group ?? 'نظرة عامة على المخزون والمبيعات', len: item.to.length };
+      }
+    }
+  }
+  return best ?? { title: 'لوحة التحكم', sub: 'نظرة عامة على المخزون والمبيعات' };
+}
+
 export default function Layout() {
   const { username, logout } = useAuth();
   const initial = (username || 'M').charAt(0).toUpperCase();
   const location = useLocation();
+  const page = currentPage(location.pathname);
+
+  useEffect(() => {
+    document.title = page.title === 'لوحة التحكم' ? 'Eco Bel — لوحة التحكم' : `${page.title} — Eco Bel`;
+  }, [page.title]);
 
   // Below 900px the sidebar is an off-canvas panel opened from the top bar.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -110,8 +131,8 @@ export default function Layout() {
             <MenuIcon />
           </button>
           <div className="topbar-title">
-            <h1>لوحة التحكم</h1>
-            <div className="sub">نظرة عامة على المخزون والمبيعات</div>
+            <h1>{page.title}</h1>
+            <div className="sub">{page.sub}</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div className="user-chip">
