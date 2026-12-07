@@ -74,7 +74,7 @@ export default function ReviewsPage() {
                 <th>التقييم</th>
                 <th>التعليق</th>
                 <th>التاريخ</th>
-                <th></th>
+                <th><span className="sr-only">إجراءات</span></th>
               </tr>
             </thead>
             <tbody>

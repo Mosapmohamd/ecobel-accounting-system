@@ -107,16 +107,20 @@ export default function DashboardPage() {
             <div className="panel-head">
               <h2>المبيعات — آخر 6 شهور</h2>
             </div>
+            {monthly.length > 0 && monthly.every((m) => m.total === 0) ? (
+              <div className="empty-state">مفيش مبيعات من الموقع في آخر 6 شهور لسه — بتظهر هنا أول ما طلب يتسلّم ويتدفع.</div>
+            ) : (
             <div className="panel-body" style={{ height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthly}>
-                  <XAxis dataKey="month" stroke="var(--color-ink-muted)" fontSize={12} />
+                  <XAxis dataKey="month" tickFormatter={arabicMonth} stroke="var(--color-ink-muted)" fontSize={12} />
                   <YAxis stroke="var(--color-ink-muted)" fontSize={12} />
-                  <Tooltip formatter={(v) => money(Number(v))} />
+                  <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(m) => arabicMonth(String(m))} />
                   <Bar dataKey="total" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            )}
           </div>
 
           <div className="panel">
@@ -158,4 +162,14 @@ export default function DashboardPage() {
 
 function periodNoun(p: DashboardPeriod) {
   return { today: 'اليوم', month: 'الشهر', quarter: 'الربع', year: 'السنة' }[p];
+}
+
+// The API labels months with English abbreviations (Jan…Dec).
+const ARABIC_MONTHS: Record<string, string> = {
+  Jan: 'يناير', Feb: 'فبراير', Mar: 'مارس', Apr: 'أبريل', May: 'مايو', Jun: 'يونيو',
+  Jul: 'يوليو', Aug: 'أغسطس', Sep: 'سبتمبر', Oct: 'أكتوبر', Nov: 'نوفمبر', Dec: 'ديسمبر',
+};
+
+function arabicMonth(m: string): string {
+  return ARABIC_MONTHS[m] ?? m;
 }
