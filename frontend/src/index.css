@@ -500,9 +500,67 @@ tr:last-child td {
   margin-top: 20px;
 }
 
+/* Menu button: only on small screens, where the sidebar is off-canvas. */
+.menu-btn {
+  display: none;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.menu-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.menu-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-backdrop {
+  display: none;
+}
+
 @media (max-width: 900px) {
+  .menu-btn {
+    display: inline-flex;
+  }
+  .topbar {
+    gap: 12px;
+  }
+  /* Off-canvas at the start (right) edge; hidden from the tab order when
+     closed. It is clipped rather than moved off-screen: a fixed panel past
+     the right edge widens an RTL page and lets it scroll sideways. */
   .sidebar {
-    display: none;
+    position: fixed;
+    inset-block: 0;
+    right: 0;
+    z-index: 150;
+    width: min(280px, 85vw);
+    overflow-y: auto;
+    clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition: clip-path 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .sidebar.open {
+    clip-path: inset(0);
+    visibility: visible;
+    transition: clip-path 0.2s ease;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    background: rgba(15, 30, 28, 0.45);
   }
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -802,6 +860,7 @@ tr:last-child td {
 @keyframes ab-right { to { transform: translateX(50%); } }
 @media (prefers-reduced-motion: reduce) {
   .ab-preview-track { animation: none; }
+  .sidebar, .sidebar.open { transition: none; }
 }
 
 /* ---- Offer form (pages/offers/OfferWizard.tsx) ---- */

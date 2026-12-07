@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const navItems = [
@@ -44,10 +45,36 @@ const navItems = [
 export default function Layout() {
   const { username, logout } = useAuth();
   const initial = (username || 'M').charAt(0).toUpperCase();
+  const location = useLocation();
+
+  // Below 900px the sidebar is an off-canvas panel opened from the top bar.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+
+  // Close after navigating (the chosen page is what the user wants to see).
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (location.pathname !== lastPath) {
+    setLastPath(location.pathname);
+    setMenuOpen(false);
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    sidebar.current?.querySelector<HTMLElement>('a')?.focus();
+    const button = menuButton.current;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      button?.focus();
+    };
+  }, [menuOpen]);
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <aside id="admin-sidebar" ref={sidebar} className={'sidebar' + (menuOpen ? ' open' : '')} aria-label="القائمة">
         <div className="logo">
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
           <img src="/logo/ecobel-mark-white.png" style={{ height: 26, width: 'auto' }} /> Eco Bel
@@ -71,7 +98,18 @@ export default function Layout() {
 
       <main className="main">
         <div className="topbar">
-          <div>
+          <button
+            ref={menuButton}
+            type="button"
+            className="menu-btn"
+            aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={menuOpen}
+            aria-controls="admin-sidebar"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <MenuIcon />
+          </button>
+          <div className="topbar-title">
             <h1>لوحة التحكم</h1>
             <div className="sub">نظرة عامة على المخزون والمبيعات</div>
           </div>
@@ -90,6 +128,13 @@ export default function Layout() {
   );
 }
 
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
 function DashboardIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
