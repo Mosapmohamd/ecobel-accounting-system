@@ -446,6 +446,39 @@ tr:last-child td {
   outline-offset: 1px;
 }
 
+/* List filters (search + selects) — same look as form fields, 44px tall
+   so they're easy to tap. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 22px;
+  align-items: center;
+}
+.filter-bar input,
+.filter-bar select {
+  min-height: 44px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  min-width: 0;
+}
+.filter-bar input:focus,
+.filter-bar select:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.filter-bar .filter-search {
+  flex: 1 1 220px;
+}
+@media (max-width: 700px) {
+  .filter-bar { padding: 12px 16px; }
+  .filter-bar select { flex: 1 1 140px; }
+}
+
 /* ---- Misc ---- */
 .error-banner {
   background: var(--color-error-tint);
