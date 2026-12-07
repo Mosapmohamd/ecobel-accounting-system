@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -142,7 +142,9 @@ export default function Layout() {
           </div>
         </div>
         <div className="content">
-          <Outlet />
+          <Suspense fallback={<div className="empty-state" role="status">جاري التحميل...</div>}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>
