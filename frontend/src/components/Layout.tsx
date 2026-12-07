@@ -97,8 +97,8 @@ export default function Layout() {
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside id="admin-sidebar" ref={sidebar} className={'sidebar' + (menuOpen ? ' open' : '')} aria-label="القائمة">
         <div className="logo">
-          {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <img src="/logo/ecobel-mark-white.png" style={{ height: 26, width: 'auto' }} /> Eco Bel
+          {/* Decorative: the brand name follows as text. */}
+          <img src="/logo/ecobel-mark-white.png" alt="" style={{ height: 26, width: 'auto' }} /> Eco Bel
         </div>
         {navItems.map((section, i) => (
           <div className="nav-group" key={i}>

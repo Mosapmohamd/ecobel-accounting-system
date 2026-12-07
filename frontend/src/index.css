@@ -309,6 +309,13 @@ table {
   border-collapse: collapse;
 }
 
+/* A visually hidden header label (.sr-only is position:absolute) must stay
+   inside its cell; otherwise, in a table wider than a phone screen, it
+   escapes the panel's clipping and widens the whole page. */
+th:has(> .sr-only) {
+  position: relative;
+}
+
 th {
   text-align: right;
   font-size: 11.5px;

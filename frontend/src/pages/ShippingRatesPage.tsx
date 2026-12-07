@@ -72,12 +72,12 @@ export default function ShippingRatesPage() {
 
         <form onSubmit={handleAdd} style={{ padding: '0 22px 22px', display: 'flex', gap: 10, alignItems: 'flex-end' }}>
           <div className="field" style={{ flex: 1 }}>
-            <label>المدينة</label>
-            <input value={city} onChange={(e) => setCity(e.target.value)} required />
+            <label htmlFor="sr-city">المدينة</label>
+            <input id="sr-city" value={city} onChange={(e) => setCity(e.target.value)} required />
           </div>
           <div className="field" style={{ width: 140 }}>
-            <label>رسوم الشحن (ج.م)</label>
-            <input type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} required />
+            <label htmlFor="sr-fee">رسوم الشحن (ج.م)</label>
+            <input id="sr-fee" type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} required />
           </div>
           <button className="btn btn-primary" disabled={saving}>{saving ? 'جاري الحفظ...' : '+ إضافة'}</button>
         </form>
@@ -89,7 +89,7 @@ export default function ShippingRatesPage() {
         ) : (
           <table>
             <thead>
-              <tr><th>المدينة</th><th>رسوم الشحن</th><th>الحالة</th><th></th></tr>
+              <tr><th>المدينة</th><th>رسوم الشحن</th><th>الحالة</th><th><span className="sr-only">إجراءات</span></th></tr>
             </thead>
             <tbody>
               {rates.map((r) => (
@@ -99,6 +99,7 @@ export default function ShippingRatesPage() {
                     <input
                       type="number"
                       min={0}
+                      aria-label={`رسوم الشحن — ${r.city}`}
                       defaultValue={r.fee}
                       onBlur={(e) => {
                         const v = Number(e.target.value);
