@@ -42,20 +42,36 @@ const navItems = [
   },
 ];
 
-/** The open page's name for the top bar and the browser tab: the nav item
- * whose path is the longest prefix of the current one. */
+/** One line under each page's title in the top bar. */
+const pageSubtitles: Record<string, string> = {
+  '/': 'نظرة عامة على الطلبات والمبيعات والمخزون',
+  '/products': 'الأسعار والكميات والصور لكل منتج',
+  '/categories': 'تنظيم المنتجات في فئات',
+  '/b2b': 'أوردرات الجملة والتجار',
+  '/free-distribution': 'العينات والهدايا اللي خرجت من المخزون',
+  '/finance': 'تسجيل المصروفات والإيرادات',
+  '/reports': 'تقارير قابلة للتصدير',
+  '/online-orders': 'تجهيز وشحن طلبات الموقع',
+  '/merchandising': 'اللي بيظهر على الصفحة الرئيسية للموقع',
+  '/offers': 'العروض والخصومات على الموقع',
+  '/routines': 'روتينات المنتجات الجاهزة',
+  '/coupons': 'كوبونات الخصم',
+  '/shipping-rates': 'أسعار الشحن لكل محافظة',
+  '/reviews': 'مراجعة تقييمات العملاء قبل النشر',
+  '/sales-analytics': 'أداء المبيعات والمنتجات',
+  '/settings/integrations': 'ربط الموقع بالخدمات الخارجية',
+};
+
+/** The current page's nav entry: exact match for "/", otherwise the longest matching prefix. */
 function currentPage(pathname: string): { title: string; sub: string } {
-  let best: { title: string; sub: string; len: number } | null = null;
-  for (const section of navItems) {
-    for (const item of section.items) {
-      const exact = 'end' in item && item.end;
-      const hit = exact ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/');
-      if (hit && (!best || item.to.length > best.len)) {
-        best = { title: item.label, sub: section.group ?? 'نظرة عامة على المخزون والمبيعات', len: item.to.length };
-      }
-    }
-  }
-  return best ?? { title: 'لوحة التحكم', sub: 'نظرة عامة على المخزون والمبيعات' };
+  const items = navItems.flatMap((section) => section.items);
+  const item =
+    pathname === '/'
+      ? items.find((i) => i.to === '/')
+      : items
+          .filter((i) => i.to !== '/' && (pathname === i.to || pathname.startsWith(i.to + '/')))
+          .sort((a, b) => b.to.length - a.to.length)[0];
+  return { title: item?.label ?? 'لوحة التحكم', sub: (item && pageSubtitles[item.to]) ?? '' };
 }
 
 export default function Layout() {
@@ -65,7 +81,7 @@ export default function Layout() {
   const page = currentPage(location.pathname);
 
   useEffect(() => {
-    document.title = page.title === 'لوحة التحكم' ? 'Eco Bel — لوحة التحكم' : `${page.title} — Eco Bel`;
+    document.title = `${page.title} — Eco Bel`;
   }, [page.title]);
 
   // Below 900px the sidebar is an off-canvas panel opened from the top bar.
@@ -132,7 +148,7 @@ export default function Layout() {
           </button>
           <div className="topbar-title">
             <h1>{page.title}</h1>
-            <div className="sub">{page.sub}</div>
+            {page.sub && <div className="sub">{page.sub}</div>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div className="user-chip">

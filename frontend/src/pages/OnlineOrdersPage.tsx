@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { onlineOrdersApi, type OnlineOrder, type OnlineOrderStatus, type OrderStatusChange } from '../lib/api';
 import { useConfirm } from '../lib/useConfirm';
 import { useToast } from '../lib/toast';
@@ -30,7 +31,10 @@ function money(n: number): string {
 
 export default function OnlineOrdersPage() {
   const [orders, setOrders] = useState<OnlineOrder[]>([]);
-  const [statusFilter, setStatusFilter] = useState<OnlineOrderStatus | ''>('');
+  // ?status=pending (e.g. from the dashboard's status counters) opens the page filtered.
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get('status') as OnlineOrderStatus | null;
+  const [statusFilter, setStatusFilter] = useState<OnlineOrderStatus | ''>(requested && statuses.includes(requested) ? requested : '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);

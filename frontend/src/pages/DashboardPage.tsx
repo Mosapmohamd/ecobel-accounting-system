@@ -1,13 +1,33 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import {
   reportsApi,
   productsApi,
+  onlineOrdersApi,
   type DashboardSummary,
   type DashboardPeriod,
   type MonthlySalesPoint,
+  type OnlineOrder,
+  type OnlineOrderStatus,
   type Product,
 } from '../lib/api';
+
+/** Same words as the online orders page. */
+const orderStatusLabel: Record<OnlineOrderStatus, string> = {
+  pending: 'قيد التجهيز',
+  shipped: 'في الطريق',
+  delivered: 'تم التوصيل',
+  cancelled: 'ملغي',
+};
+const orderStatusNote: Record<OnlineOrderStatus, string> = {
+  pending: 'محتاجة تجهيز وشحن',
+  shipped: 'في الطريق للعميلة',
+  delivered: 'اتسلّمت واتحصّلت',
+  cancelled: 'الكميات رجعت للمخزون',
+};
+const orderStatuses: OnlineOrderStatus[] = ['pending', 'shipped', 'delivered', 'cancelled'];
+const RECENT_ORDERS = 6;
 
 function money(n: number) {
   return n.toLocaleString('ar-EG', { maximumFractionDigits: 0 }) + ' ج.م';
@@ -27,6 +47,16 @@ export default function DashboardPage() {
   const [lowStock, setLowStock] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Site orders: their own request, so a failure never hides the rest of the dashboard.
+  const [orders, setOrders] = useState<OnlineOrder[] | null>(null);
+  const [ordersError, setOrdersError] = useState(false);
+
+  useEffect(() => {
+    onlineOrdersApi
+      .list()
+      .then(setOrders)
+      .catch(() => setOrdersError(true));
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -40,22 +70,89 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, [period]);
 
+  const countOf = (s: OnlineOrderStatus) => (orders ?? []).filter((o) => o.status === s).length;
+  const recent = [...(orders ?? [])]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, RECENT_ORDERS);
+
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 18 }}>
-        {periods.map((p) => (
-          <button
-            key={p.value}
-            className="btn"
-            onClick={() => setPeriod(p.value)}
-            style={{
-              background: period === p.value ? 'var(--color-primary)' : 'var(--color-surface-muted)',
-              color: period === p.value ? 'var(--color-on-primary)' : 'var(--color-primary-ink)',
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
+      {/* Orders first: what needs doing today, before the money figures. */}
+      <div className="panel">
+        <div className="panel-head">
+          <h2>طلبات الموقع حسب الحالة</h2>
+          {orders && countOf('pending') > 0 && (
+            <span className="order-status pending">{countOf('pending').toLocaleString('ar-EG')} طلب محتاج تجهيز</span>
+          )}
+          <Link to="/online-orders" style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-primary-ink)', textDecoration: 'none' }}>
+            كل الطلبات ←
+          </Link>
+        </div>
+        {ordersError ? (
+          <div className="error-banner" style={{ margin: 22 }}>تعذر تحميل طلبات الموقع</div>
+        ) : !orders ? (
+          <div className="empty-state">جاري تحميل الطلبات...</div>
+        ) : (
+          <>
+            <div className="pipeline">
+              {orderStatuses.map((s) => (
+                <Link key={s} to={`/online-orders?status=${s}`} className={`pipe-card ${s}`}>
+                  <span className={`order-status ${s}`} style={{ alignSelf: 'flex-start' }}>{orderStatusLabel[s]}</span>
+                  <span className="pipe-count">{countOf(s).toLocaleString('ar-EG')}</span>
+                  <span className="pipe-note">{orderStatusNote[s]}</span>
+                </Link>
+              ))}
+            </div>
+            {recent.length === 0 ? (
+              <div className="empty-state">لسه مفيش طلبات على الموقع.</div>
+            ) : (
+              <div style={{ overflowX: 'auto', borderTop: '1px solid var(--color-line)' }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>الطلب</th>
+                      <th>العميلة</th>
+                      <th>الإجمالي</th>
+                      <th>الحالة</th>
+                      <th>التاريخ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recent.map((o) => (
+                      <tr key={o.id}>
+                        <td style={{ fontWeight: 700 }}>
+                          <Link to={`/online-orders?status=${o.status}`} style={{ color: 'var(--color-primary-ink)', textDecoration: 'none' }} dir="ltr">
+                            #{o.order_number}
+                          </Link>
+                        </td>
+                        <td>
+                          {o.customer_name}
+                          <div style={{ fontSize: 12, color: 'var(--color-ink-muted)' }}>
+                            {o.items.reduce((n, it) => n + it.quantity, 0).toLocaleString('ar-EG')} قطعة
+                          </div>
+                        </td>
+                        <td style={{ fontWeight: 700 }}>{money(o.total_amount)}</td>
+                        <td><span className={`order-status ${o.status}`}>{orderStatusLabel[o.status]}</span></td>
+                        <td style={{ color: 'var(--color-ink-muted)' }}>{new Date(o.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
+        <h2 style={{ fontFamily: 'var(--font-body)', fontSize: 16, fontWeight: 700 }}>الأرقام {periodNoun(period) === 'اليوم' ? 'النهارده' : `خلال ${periodNoun(period)}`}</h2>
+        <div className="segmented" role="group" aria-label="الفترة">
+          {periods.map((p) => (
+            <button key={p.value} type="button" aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
