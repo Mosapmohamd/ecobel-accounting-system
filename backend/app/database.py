@@ -20,7 +20,20 @@ load_dotenv()
 # Default falls back to a local SQLite file for development/testing only.
 # In production, set DATABASE_URL to the same PostgreSQL connection string
 # used by ecobel-accounting-system (e.g. a Supabase connection string).
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./ecobel_dev.db")
+
+
+def with_psycopg2_driver(url: str) -> str:
+    """Name the PostgreSQL driver explicitly. requirements.txt installs
+    psycopg2; a bare postgresql:// URL means psycopg2 on SQLAlchemy 2.0 but
+    psycopg (v3, not installed) on 2.1, and postgres:// (handed out by some
+    hosts) isn't accepted at all. Other URLs are left as they are."""
+    for scheme in ("postgresql://", "postgres://"):
+        if url.startswith(scheme):
+            return "postgresql+psycopg2://" + url[len(scheme):]
+    return url
+
+
+DATABASE_URL = with_psycopg2_driver(os.getenv("DATABASE_URL", "sqlite:///./ecobel_dev.db"))
 
 
 
