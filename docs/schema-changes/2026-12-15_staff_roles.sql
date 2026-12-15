@@ -1,7 +1,8 @@
 -- 2026-12-15 — Staff roles: "admin" (الإدارة) and "orders" (مسؤول أوردرات).
--- STATUS: written for review; NOT applied yet. Apply before deploying the
--- accounting API that reads users.role (its models select the column, so
--- sign-in fails against a database without it).
+-- STATUS: applied to the shared Supabase project on 2026-12-15 (after owner
+-- approval; column, default and CHECK verified, all 14 existing accounts are
+-- 'admin', RLS still on with no policies). The accounting API from this
+-- change on needs it: its models select users.role.
 --
 -- Additive: one new column on users with a default, so every existing
 -- account becomes "admin" and keeps the access it has today. No other table
