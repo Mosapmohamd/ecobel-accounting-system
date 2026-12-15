@@ -1,16 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Markazi+Text:wght@600;700&family=Tajawal:wght@400;500;700;800&display=swap');
+/* Same type as the storefront ("Modern Botanical", 2026-12): IBM Plex Sans Arabic for UI and figures,
+   Noto Naskh Arabic for page titles. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@600;700&display=swap');
 
 :root {
-  /* EcoBel brand palette (2026-10-31) — the same tokens, names and values as
-     the storefront (ecobel-website frontend/src/app/globals.css). Read them by
-     role. The brand teal is a FILL color (dark text on it, 5.4:1): teal text
-     or white text on teal would be only 2.2:1 — text in the brand hue uses
-     --color-primary-ink. Contrast notes are WCAG AA ratios. */
+  /* EcoBel brand palette — "Modern Botanical" (2026-12), the same tokens,
+     names and values as the storefront (ecobel-website
+     frontend/src/app/globals.css). Read them by role. Actions use the deep
+     teal with white text (6.0:1); the bright brand teal (--color-brand-teal)
+     is only a fill with dark text on it (5.4:1), e.g. the selected nav item.
+     Contrast notes are WCAG AA ratios. */
 
   /* Brand & actions */
-  --color-primary: #49c0b7;        /* brand teal: primary buttons, selected nav/toggles, badges (fill only) */
-  --color-on-primary: #263b38;     /* text/icons on a primary fill (5.4:1) */
-  --color-primary-dark: #247f79;   /* deep teal: hover/pressed fill (white text 4.8:1), focus rings, selected borders */
+  --color-primary: #1f6e69;        /* deep teal: primary buttons, selected toggles, badges (white text 6.0:1) */
+  --color-on-primary: #ffffff;     /* text/icons on a primary fill */
+  --color-primary-dark: #263b38;   /* hover/pressed fill: brand ink (white text 11.2:1) */
+  --color-brand-teal: #49c0b7;     /* bright brand teal: selected nav item on the deep sidebar, marks (dark text only, 5.4:1) */
   --color-primary-light: #ddf3f0;  /* mint: hover/selected tints */
   --color-primary-ink: #1f6e69;    /* teal TEXT: links, active tabs, brand-hue figures (≥5.2:1 on every surface) */
   --color-brand-deep: #263b38;     /* deep panels: the sidebar (white text 11.9:1) */
@@ -20,7 +24,7 @@
 
   /* Surfaces & text */
   --color-surface: #ffffff;        /* cards, panels, modals, inputs */
-  --color-surface-tint: #f7f8f5;   /* off-white page background */
+  --color-surface-tint: #f6f8f7;   /* soft page background */
   --color-surface-muted: #eef2f0;  /* chips, inactive toggles, secondary buttons */
   --color-line: #e2eae7;           /* hairline borders */
   --color-ink: #263b38;            /* body text, headings, KPI figures */
@@ -57,8 +61,13 @@
   --color-chart-4: #8a4f7d;  /* plum */
   --color-chart-5: #5e6e6b;  /* slate */
 
-  --font-body: 'Tajawal', sans-serif;
-  --font-display: 'Markazi Text', serif;
+  --font-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', serif;
+
+  /* Shape & motion (shared with the storefront) */
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 * {
@@ -148,9 +157,10 @@ textarea {
   align-items: center;
   gap: 11px;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 14px;
   color: var(--color-on-dark-muted);
+  transition: background-color .15s ease-out, color .15s ease-out;
   text-decoration: none;
   font-weight: 500;
   border: none;
@@ -170,14 +180,14 @@ textarea {
   color: var(--color-on-dark);
 }
 
-/* Selected page: the brand teal with dark text (5.4:1). */
+/* Selected page: the bright brand teal with dark text (5.4:1). */
 .nav-item.active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-brand-teal);
+  color: var(--color-brand-deep);
 }
 
 .nav-item:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-brand-teal);
   outline-offset: 2px;
 }
 
@@ -236,7 +246,7 @@ textarea {
 .logout-btn {
   background: none;
   border: 1px solid var(--color-line);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 7px 14px;
   font-size: 13px;
   color: var(--color-primary-ink);
@@ -258,7 +268,7 @@ textarea {
 .kpi-card {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   padding: 20px;
 }
 
@@ -269,8 +279,9 @@ textarea {
 }
 
 .kpi-card .value {
-  font-family: var(--font-display);
-  font-size: 30px;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
   font-weight: 700;
   color: var(--color-ink);
   margin-top: 6px;
@@ -280,7 +291,7 @@ textarea {
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   margin-bottom: 26px;
   overflow: hidden;
 }
@@ -296,7 +307,9 @@ textarea {
 }
 
 .panel-head h2 {
-  font-size: 19px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
   color: var(--color-ink);
 }
 
@@ -323,6 +336,7 @@ th {
   font-weight: 700;
   padding: 10px 22px;
   border-bottom: 1px solid var(--color-line);
+  background: #fafbfa;
 }
 
 td {
@@ -333,6 +347,14 @@ td {
 
 tr:last-child td {
   border-bottom: none;
+}
+
+tbody tr {
+  transition: background-color .15s ease-out;
+}
+
+tbody tr:hover td {
+  background: #f7faf9;
 }
 
 .status {
@@ -361,11 +383,16 @@ tr:last-child td {
 /* ---- Buttons ---- */
 .btn {
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 9px 18px;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color .15s ease-out, color .15s ease-out, transform .15s ease-out;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(.97);
 }
 
 .btn-primary {
@@ -1026,4 +1053,87 @@ tr:last-child td {
   .pick-row .pick-price, .pick-row .status { grid-column: 3; justify-self: start; }
   .bundle-row { grid-template-columns: 1fr auto; }
   .wiz-steps button { padding: 4px 10px 4px 4px; font-size: 12px; }
+}
+
+/* ==========================================================================
+   Modern Botanical additions (2026-12)
+   ========================================================================== */
+
+/* Segmented control (dashboard period, filters). */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+}
+.segmented button {
+  border: 0;
+  background: none;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font: 500 13px var(--font-body);
+  color: var(--color-ink-muted);
+  transition: background-color .2s var(--ease-out-soft), color .2s var(--ease-out-soft), box-shadow .2s;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px var(--color-shadow);
+}
+.segmented button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Order status: one vocabulary and colour per status, everywhere. */
+.order-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.order-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.order-status.pending { background: var(--color-warning-tint); color: var(--color-warning); }
+.order-status.shipped { background: var(--color-info-tint); color: var(--color-info); }
+.order-status.delivered { background: var(--color-success-tint); color: var(--color-success-strong); }
+.order-status.cancelled { background: var(--color-surface-muted); color: var(--color-ink-muted); }
+
+/* Dashboard: site orders by status — clickable counters. */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 18px 22px 22px;
+}
+.pipe-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  text-decoration: none;
+  color: var(--color-ink);
+  transition: transform .2s var(--ease-out-soft), box-shadow .2s var(--ease-out-soft);
+}
+.pipe-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -10px var(--color-shadow); }
+.pipe-card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.pipe-card .pipe-count { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.pipe-card .pipe-note { font-size: 12px; color: var(--color-ink-muted); }
+.pipe-card.pending { background: #fdf6ec; border-color: #f0dcc0; }
+.pipe-card.shipped { background: #eef4fb; border-color: #d3e1f2; }
+.pipe-card.delivered { background: #eef6ef; border-color: #d2e6d5; }
+.pipe-card.cancelled { background: var(--color-surface-tint); }
+
+/* Content fades in on route change. */
+.content > * { animation: page-in .35s var(--ease-out-soft) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .content > * { animation: none; }
+  .pipe-card, .btn, tbody tr, .segmented button, .nav-item { transition: none; }
+  .pipe-card:hover, .btn:active:not(:disabled) { transform: none; }
 }
