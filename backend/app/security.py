@@ -5,6 +5,7 @@ ENVIRONMENT=production (backend/.env) turns on the strict behaviour; the
 default ("development") keeps local work unchanged.
 """
 import hashlib
+import json
 import logging
 import os
 
@@ -67,3 +68,69 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if IS_PRODUCTION:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
+
+
+
+class BodySizeLimitMiddleware:
+    """Rejects request bodies over a size limit with 413, before they are read
+    into memory. FastAPI otherwise buffers the whole body — even for a request
+    that will fail authentication or validation — so one large anonymous
+    request could exhaust the server's memory.
+
+    - A declared Content-Length over the limit is refused at once (the server
+      itself stops a body from running past the length it declared).
+    - A body with no Content-Length (chunked) is read here up to the limit:
+      over it, 413; within it, the bytes are passed on unchanged.
+    MAX_REQUEST_BYTES overrides the default limit."""
+
+    MESSAGE = "حجم البيانات المبعوتة أكبر من المسموح"
+
+    def __init__(self, app, max_bytes: int):
+        self.app = app
+        try:
+            self.max_bytes = int(os.getenv("MAX_REQUEST_BYTES", max_bytes))
+        except ValueError:
+            self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        declared = None
+        for name, value in scope.get("headers", []):
+            if name == b"content-length":
+                try:
+                    declared = int(value)
+                except ValueError:
+                    return await self._reject(send, 400, "طول البيانات المبعوتة مش صحيح")
+                break
+        if declared is not None:
+            if declared > self.max_bytes:
+                return await self._reject(send, 413, self.MESSAGE)
+            return await self.app(scope, receive, send)
+
+        # No declared length: read at most max_bytes + 1, then decide.
+        messages, size = [], 0
+        while True:
+            message = await receive()
+            messages.append(message)
+            if message["type"] != "http.request":
+                break  # client went away
+            size += len(message.get("body", b""))
+            if size > self.max_bytes:
+                return await self._reject(send, 413, self.MESSAGE)
+            if not message.get("more_body", False):
+                break
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
+
+    @staticmethod
+    async def _reject(send, status: int, detail: str):
+        body = json.dumps({"detail": detail}, ensure_ascii=False).encode()
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"application/json"),
+                                (b"content-length", str(len(body)).encode()),
+                                (b"connection", b"close")]})
+        await send({"type": "http.response.body", "body": body})
