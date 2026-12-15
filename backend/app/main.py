@@ -7,7 +7,8 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from .client_ip import RealClientIPMiddleware
-from .security import DOCS_SETTINGS, SecurityHeadersMiddleware, check_production_config
+from .security_log import SecurityLogMiddleware
+from .security import DOCS_SETTINGS, BodySizeLimitMiddleware, SecurityHeadersMiddleware, check_production_config
 from .auth import SECRET_KEY
 from . import models  # noqa: F401  (registers every table on Base.metadata)
 from .database import check_schema_matches_models
@@ -45,6 +46,8 @@ FRONTEND_ORIGINS = os.getenv(
 FRONTEND_ORIGINS = [o.strip() for o in FRONTEND_ORIGINS if o.strip()]
 check_production_config(SECRET_KEY, FRONTEND_ORIGINS)
 
+# Product photos are up to 5 MB; everything else is small JSON.
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=6_000_000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
@@ -53,6 +56,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(SecurityHeadersMiddleware)
+# Sees the final status of every request, with the visitor's real address
+# from the middleware below (app/security_log.py).
+app.add_middleware(SecurityLogMiddleware)
 # Outermost: on Railway, rate limits must see each visitor's address (app/client_ip.py).
 app.add_middleware(RealClientIPMiddleware)
 

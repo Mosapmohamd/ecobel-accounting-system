@@ -87,7 +87,10 @@ def validate_image(data: bytes, declared_type: str | None, filename: str | None)
     if ext not in ALLOWED_EXTENSIONS:
         raise InvalidImage("امتداد الملف لازم يكون jpg أو png أو webp")
     try:
-        with Image.open(io.BytesIO(data)) as img:
+        # Only the JPEG/PNG/WebP readers may touch the bytes: a file in any
+        # other format (a TIFF renamed .png, say) is refused here instead of
+        # being parsed and fully decoded by that format's decoder first.
+        with Image.open(io.BytesIO(data), formats=list(FORMATS)) as img:
             fmt = img.format
             width, height = img.size
             frames = getattr(img, "n_frames", 1)

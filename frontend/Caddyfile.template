@@ -1,0 +1,67 @@
+# Railpack's default Caddyfile for Vite sites (railwayapp/railpack,
+# core/providers/node/Caddyfile.template), plus the security headers block.
+# Railpack picks this file up from the service's root directory (/frontend)
+# instead of its own. {{.DIST_DIR}} and {{.IndexFallback}} are filled in by
+# Railpack at build time; {$VITE_API_BASE} is read by Caddy at run time from
+# the service's variables, so keep that variable set on the admin service.
+
+# global options
+{
+	admin off
+	persist_config off
+	auto_https off
+
+	log {
+		format json
+	}
+
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8 # trust railway's proxy
+	}
+}
+
+# site block, listens on the $PORT environment variable, automatically assigned by railway
+:{$PORT:80} {
+	log {
+		format json
+	}
+
+	respond /health 200
+
+	# Security headers
+	header {
+		# Prevent some browsers from MIME-sniffing a response away from the declared Content-Type
+		X-Content-Type-Options "nosniff"
+		# Scripts only from this site; the browser may talk only to this site and
+		# the accounting API; product photos come from Supabase Storage; Google
+		# Fonts for the Arabic fonts. Styles allow inline (charts set them) but
+		# scripts don't, so injected markup can't run code or send the sign-in
+		# token anywhere else.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' {$VITE_API_BASE}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# The dashboard is never shown inside another site's frame (clickjacking)
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Strict-Transport-Security "max-age=31536000"
+		# Remove Server header
+		-Server
+	}
+
+	# serve from the 'dist' folder (Vite builds into the 'dist' folder)
+	root * {{.DIST_DIR}}
+
+	# Handle static files
+	file_server {
+		hide .git
+		hide .env*
+	}
+
+	# Compression with more formats
+	encode {
+		gzip
+		zstd
+	}
+
+	# match against direct against HTML file matches, folder-level index.html, and optionally fallback to root index.html
+	try_files {path} {path}.html {path}/index.html{{if .IndexFallback}} /index.html{{end}}
+}

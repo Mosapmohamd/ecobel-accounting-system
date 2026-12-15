@@ -15,7 +15,7 @@ if "app.database" not in sys.modules:
 import httpx  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from jose import jwt  # noqa: E402
+import jwt  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from app import auth, models, product_images  # noqa: E402
@@ -260,3 +260,17 @@ def test_supabase_driver_requests():
     legacy = product_images.SupabaseStorage("https://ref.supabase.co", "eyJhbGciOi.legacy", "product-images", transport=httpx.MockTransport(handler))
     legacy.delete(["products/p2/b.png"])
     assert calls[-1][2]["authorization"] == "Bearer eyJhbGciOi.legacy"
+
+
+def test_other_formats_are_never_decoded(monkeypatch):
+    """A TIFF renamed .png must be refused without the TIFF reader running:
+    only the JPEG/PNG/WebP readers may parse an upload."""
+    import PIL.TiffImagePlugin as tiff
+    ran = []
+    real_open = tiff.TiffImageFile._open
+    monkeypatch.setattr(tiff.TiffImageFile, "_open", lambda self: (ran.append(True), real_open(self))[1])
+    buf = io.BytesIO()
+    Image.new("RGB", (600, 600), "red").save(buf, "TIFF")
+    with pytest.raises(product_images.InvalidImage, match="مش صورة صالحة"):
+        product_images.validate_image(buf.getvalue(), "image/png", "photo.png")
+    assert ran == []
