@@ -19,11 +19,13 @@ For local development without PostgreSQL installed, just leave
 `DATABASE_URL` unset — it falls back to a local SQLite file automatically.
 For production, point `DATABASE_URL` at your PostgreSQL instance.
 
-Create the first (and only, for now) user (you'll be prompted for the
-password) — this also brings the database schema up to date:
+Create the first user (you'll be prompted for the password; at least 10
+characters). The schema must already exist (docs/DATABASE_SCHEMA_MANAGEMENT.md):
 
 ```bash
-python create_admin.py admin
+python create_admin.py admin                     # role "admin": every page
+python create_admin.py sara --role orders        # role "orders": website orders only
+python create_admin.py sara --role admin         # change an existing account's role
 ```
 
 Optionally seed sample data (3 categories, 20 products, and ~18 months of

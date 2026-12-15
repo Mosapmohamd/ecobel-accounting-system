@@ -31,7 +31,14 @@ class User(Base):
     username = Column(String, unique=True, nullable=False, index=True)
     hashed_password = Column(String, nullable=False)
     full_name = Column(String, nullable=True)
+    # What the account may open: "admin" (الإدارة) — everything; "orders"
+    # (مسؤول أوردرات) — website orders and their returns only. Enforced by the
+    # API (auth.require_admin / auth.require_orders), not only the UI.
+    # docs/schema-changes/2026-12-15_staff_roles.sql
+    role = Column(String(16), nullable=False, default="admin", server_default="admin")
     created_at = Column(DateTime(timezone=True), default=now)
+
+    __table_args__ = (CheckConstraint("role IN ('admin', 'orders')", name="users_role_check"),)
 
 
 # ---------------------------------------------------------------------------

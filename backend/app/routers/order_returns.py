@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import auth, cairo_time, models, returns, schemas
 from ..database import get_db
 
-router = APIRouter(prefix="/online-orders", tags=["Online Order Returns"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/online-orders", tags=["Online Order Returns"], dependencies=[Depends(auth.require_orders)])
 
 
 def _order(db: Session, order_id: str, lock: bool = False) -> models.Order:

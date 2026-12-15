@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .. import auth, models, revenue, schemas
 from ..database import get_db
 
-router = APIRouter(prefix="/sales-analytics", tags=["Sales Analytics"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/sales-analytics", tags=["Sales Analytics"], dependencies=[Depends(auth.require_admin)])
 
 Source = Literal["all", "online", "b2b"]
 

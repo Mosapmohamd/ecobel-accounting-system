@@ -93,3 +93,25 @@ def get_current_user(request: Request, token: str = Depends(oauth2_scheme), db: 
         raise credentials_exception
     request.state.staff_user = user.username  # for the audit log (app/security_log.py)
     return user
+
+
+STAFF_ROLES = ("admin", "orders")
+
+
+def _require_roles(*roles: str):
+    """A dependency that lets the request through only for staff whose role is
+    one of `roles`. Every router uses one of the two below (a test checks that
+    no route is left with sign-in alone)."""
+
+    def check(user: models.User = Depends(get_current_user)) -> models.User:
+        if user.role not in roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="حسابك مش مسموح له بالصفحة دي")
+        return user
+
+    return check
+
+
+# Everything except website orders: products, stock, finance, reports, store settings.
+require_admin = _require_roles("admin")
+# Website orders, their status history and returns.
+require_orders = _require_roles("admin", "orders")

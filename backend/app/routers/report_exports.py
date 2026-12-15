@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import auth, cairo_time, models
 from ..database import get_db
 
-router = APIRouter(prefix="/reports/export", tags=["Reports"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/reports/export", tags=["Reports"], dependencies=[Depends(auth.require_admin)])
 
 FINANCE_TYPE_LABEL = {"income": "إيراد", "expense": "مصروف"}
 SOURCE_LABEL = {"website": "الموقع", "b2b": "جملة B2B", "spending": "مصروفات عامة", None: "مصروفات عامة"}

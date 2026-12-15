@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import models, schemas, auth
 from ..database import get_db
 
-router = APIRouter(prefix="/routines", tags=["Routines"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/routines", tags=["Routines"], dependencies=[Depends(auth.require_admin)])
 
 
 def _load(db: Session, routine_id: str) -> models.Routine | None:

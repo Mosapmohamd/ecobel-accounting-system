@@ -13,7 +13,8 @@ npm run dev
 ```
 
 Then log in with the user you created on the backend
-(`python create_admin.py <username> <password>`).
+(`python create_admin.py <username>`; add `--role orders` for an account
+that only handles website orders).
 
 ## Pages
 

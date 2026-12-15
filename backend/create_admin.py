@@ -1,60 +1,77 @@
 """
-Run once against a database whose schema already exists (it's managed in
-Supabase — docs/DATABASE_SCHEMA_MANAGEMENT.md) to create the first (and, per
-current scope, only-role) user:
+Create a staff account, or change an existing account's role. Run against a
+database whose schema already exists (it's managed in Supabase —
+docs/DATABASE_SCHEMA_MANAGEMENT.md):
 
-    python create_admin.py <username>
+    python create_admin.py <username>                  # new account, role "admin"
+    python create_admin.py <username> --role orders    # new account, orders only
+    python create_admin.py <username> --role admin     # existing account: change its role
 
-You'll be prompted for the password so it never appears in shell history
-or process listings (e.g. `ps aux`). For scripted/CI use where a prompt
-isn't possible, you may still pass the password as a second argument —
-just be aware it will be visible in shell history and process listings
-on that machine.
+Roles: "admin" (الإدارة) opens everything; "orders" (مسؤول أوردرات) opens
+website orders and their returns only.
+
+For a new account you'll be prompted for the password so it never appears in
+shell history or process listings (e.g. `ps aux`). For scripted/CI use where a
+prompt isn't possible, you may still pass the password as a second argument —
+just be aware it will be visible in shell history and process listings on
+that machine.
 """
-import sys
+import argparse
 import getpass
+import sys
 
 from app.database import SessionLocal
 from app import models, auth
 
+MIN_PASSWORD_LENGTH = 10
 
-def main():
-    if len(sys.argv) not in (2, 3):
-        print("Usage: python create_admin.py <username> [password]")
-        print("       (omit password to be prompted securely)")
-        sys.exit(1)
 
-    username = sys.argv[1]
-    if len(sys.argv) == 3:
-        password = sys.argv[2]
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Create a staff account or change its role.")
+    parser.add_argument("username")
+    parser.add_argument("password", nargs="?", help="omit to be prompted securely")
+    parser.add_argument("--role", choices=auth.STAFF_ROLES,
+                        help='"admin" (everything) or "orders" (website orders only); default admin for a new account')
+    return parser.parse_args(argv)
+
+
+def read_password(args) -> str:
+    if args.password is not None:
         print("Warning: passing the password as a CLI argument leaves it visible "
               "in shell history and process listings. Omit it to be prompted instead.",
               file=sys.stderr)
+        password = args.password
     else:
         password = getpass.getpass("Password: ")
         confirm = getpass.getpass("Confirm password: ")
         if password != confirm:
             print("Passwords don't match.", file=sys.stderr)
             sys.exit(1)
-
-    if not password:
-        print("Password can't be empty.", file=sys.stderr)
-        sys.exit(1)
     # New staff passwords only; existing staff sign in as before.
-    if len(password) < 8:
-        print("Password must be at least 8 characters.", file=sys.stderr)
+    if len(password) < MIN_PASSWORD_LENGTH:
+        print(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.", file=sys.stderr)
         sys.exit(1)
+    return password
 
+
+def main(argv=None):
+    args = parse_args(argv)
     db = SessionLocal()
     try:
-        existing = db.query(models.User).filter(models.User.username == username).first()
+        existing = db.query(models.User).filter(models.User.username == args.username).first()
         if existing:
-            print(f"User '{username}' already exists.")
+            if args.role and args.role != existing.role:
+                existing.role = args.role
+                db.commit()
+                print(f"User '{args.username}' is now '{args.role}'. It applies from their next page load.")
+            else:
+                print(f"User '{args.username}' already exists (role '{existing.role}').")
             return
-        user = models.User(username=username, hashed_password=auth.hash_password(password))
-        db.add(user)
+        password = read_password(args)
+        role = args.role or "admin"
+        db.add(models.User(username=args.username, hashed_password=auth.hash_password(password), role=role))
         db.commit()
-        print(f"Created user '{username}'.")
+        print(f"Created user '{args.username}' with role '{role}'.")
     finally:
         db.close()
 

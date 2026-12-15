@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import models, order_ledger, promotions, schemas, auth, services
 from ..database import get_db
 
-router = APIRouter(prefix="/online-orders", tags=["Online Orders"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/online-orders", tags=["Online Orders"], dependencies=[Depends(auth.require_orders)])
 
 
 @router.get("/", response_model=List[schemas.OnlineOrderOut])

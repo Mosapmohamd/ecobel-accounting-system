@@ -174,7 +174,13 @@ export async function login(username: string, password: string) {
   const { data } = await axios.post(`${API_BASE}/auth/login`, form, {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  return data as { access_token: string; token_type: string };
+  return data as { access_token: string; token_type: string; role?: string };
+}
+
+/** The signed-in account and its role (re-read on load, so a role change applies). */
+export async function fetchMe() {
+  const { data } = await api.get<{ username: string; full_name: string | null; role: string }>('/auth/me');
+  return data;
 }
 
 // ---------------- Categories ----------------

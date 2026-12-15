@@ -82,6 +82,15 @@ class CategoryOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    # So the UI can show only what the account may open; the API enforces it.
+    role: Optional[str] = None
+
+
+class StaffMe(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    username: str
+    full_name: Optional[str] = None
+    role: str
 
 
 class UserCreate(BaseModel):
