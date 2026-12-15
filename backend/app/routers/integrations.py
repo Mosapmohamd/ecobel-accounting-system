@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from .. import auth, integrations, schemas
 from ..database import get_db
 
-router = APIRouter(prefix="/integrations", tags=["Integrations"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/integrations", tags=["Integrations"], dependencies=[Depends(auth.require_admin)])
 
 # The last on-demand storefront check, kept in this process's memory only
 # (gone on restart; never stored): it's a live probe, not a history.

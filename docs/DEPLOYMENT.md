@@ -72,6 +72,17 @@ these ranges — adjust `--forwarded-allow-ips` to it (still never `*`).
 
 ## Staff accounts
 
-Create staff with `python create_admin.py <username>` (prompts for the
-password; new passwords need at least 8 characters — existing staff sign in
-as before).
+Create staff with `python create_admin.py <username> [--role admin|orders]`
+(prompts for the password; new passwords need at least 10 characters —
+existing staff sign in as before).
+
+Roles (`users.role`, enforced by the API):
+
+| Role | Arabic | Opens |
+|---|---|---|
+| `admin` (default) | الإدارة | every page |
+| `orders` | مسؤول أوردرات | website orders: list, status changes, returns |
+
+Change a role with `python create_admin.py <username> --role <role>`; it
+applies from the account's next page load. Every account that existed before
+roles is `admin` (docs/schema-changes/2026-12-15_staff_roles.sql).

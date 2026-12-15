@@ -230,6 +230,16 @@ textarea {
   color: var(--color-primary-ink);
 }
 
+/* The account's role next to its name (الإدارة / مسؤول أوردرات). */
+.role-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-ink);
+}
+
 .avatar {
   width: 34px;
   height: 34px;

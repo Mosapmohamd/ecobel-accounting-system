@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import auth, cairo_time, models, promotions, schemas
 from ..database import get_db
 
-router = APIRouter(prefix="/promotions", tags=["Promotions"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/promotions", tags=["Promotions"], dependencies=[Depends(auth.require_admin)])
 
 NOT_FOUND = "العرض غير موجود"
 TERMS_LOCKED = "العرض ده اتستخدم في طلبات، فشروطه مش هتتغير — اعملي نسخة منه وعدّلي النسخة"

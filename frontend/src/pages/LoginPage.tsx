@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { homeFor } from '../lib/roles';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -15,8 +16,8 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await login(username, password);
-      navigate('/');
+      const role = await login(username, password);
+      navigate(role ? homeFor(role) : '/');
     } catch {
       setError('اسم المستخدم أو كلمة المرور غير صحيحة');
     } finally {

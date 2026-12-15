@@ -12,7 +12,7 @@ from ..database import get_db
 
 logger = logging.getLogger("uvicorn.error")
 
-router = APIRouter(prefix="/products", tags=["Products"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/products", tags=["Products"], dependencies=[Depends(auth.require_admin)])
 
 
 @router.get("/", response_model=List[schemas.ProductOut])

@@ -22,6 +22,16 @@ load_dotenv()
 # used by ecobel-accounting-system (e.g. a Supabase connection string).
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./ecobel_dev.db")
 
+
+
+def postgres_connect_args(url: str) -> dict:
+    """Encrypt the connection to PostgreSQL: Supabase accepts plain TCP too,
+    and the default ("prefer") quietly falls back to it. A URL that sets its
+    own sslmode keeps it (e.g. "verify-full" with a CA, or "disable" for a
+    local database without TLS)."""
+    return {} if "sslmode=" in url else {"sslmode": "require"}
+
+
 if DATABASE_URL.startswith("sqlite"):
     engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 else:
@@ -36,6 +46,7 @@ else:
         pool_size=5,
         max_overflow=5,
         pool_recycle=1800,  # recycle connections after 30 min
+        connect_args=postgres_connect_args(DATABASE_URL),
     )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

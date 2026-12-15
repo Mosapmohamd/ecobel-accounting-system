@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { canOpen, homeFor, ROLE_LABELS } from '../lib/roles';
 
 const navItems = [
   {
@@ -75,7 +76,7 @@ function currentPage(pathname: string): { title: string; sub: string } {
 }
 
 export default function Layout() {
-  const { username, logout } = useAuth();
+  const { username, role, logout } = useAuth();
   const initial = (username || 'M').charAt(0).toUpperCase();
   const location = useLocation();
   const page = currentPage(location.pathname);
@@ -108,6 +109,19 @@ export default function Layout() {
     };
   }, [menuOpen]);
 
+  // Only the pages this account may open (the API refuses the rest anyway).
+  // Until the role is known (a session from before roles, checked on load)
+  // the menu stays whole: every such account is an admin.
+  const sections = navItems
+    .map((section) => ({ ...section, items: section.items.filter((item) => !role || canOpen(role, item.to)) }))
+    .filter((section) => section.items.length > 0);
+
+  // An account that opens a page it can't use (a bookmark, the dashboard after
+  // sign-in) goes to its own home instead of a page full of errors.
+  if (role && !canOpen(role, location.pathname)) {
+    return <Navigate to={homeFor(role)} replace />;
+  }
+
   return (
     <div className="shell">
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -116,14 +130,14 @@ export default function Layout() {
           {/* Decorative: the brand name follows as text. */}
           <img src="/logo/ecobel-mark-white.png" alt="" style={{ height: 26, width: 'auto' }} /> Eco Bel
         </div>
-        {navItems.map((section, i) => (
+        {sections.map((section, i) => (
           <div className="nav-group" key={i}>
             {section.group && <div className="nav-label">{section.group}</div>}
             {section.items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={'end' in item ? item.end : false}
+                end={'end' in item && item.end === true}
                 className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}
               >
                 <item.icon /> {item.label}
@@ -153,6 +167,7 @@ export default function Layout() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div className="user-chip">
               <div className="avatar">{initial}</div> {username || 'فريق Eco Bel'}
+              {role && <span className="role-tag">{ROLE_LABELS[role]}</span>}
             </div>
             <button className="logout-btn" onClick={logout}>تسجيل خروج</button>
           </div>

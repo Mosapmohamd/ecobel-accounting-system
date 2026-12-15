@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import models, schemas, auth, services
 from ..database import get_db
 
-router = APIRouter(prefix="/free-distribution", tags=["Free Distribution"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/free-distribution", tags=["Free Distribution"], dependencies=[Depends(auth.require_admin)])
 
 
 @router.get("/", response_model=List[schemas.FreeDistributionOut])

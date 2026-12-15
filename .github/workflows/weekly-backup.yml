@@ -1,0 +1,54 @@
+# Weekly encrypted backup of the shared EcoBel database (Supabase) to the
+# Namecheap host over SFTP. Nothing readable leaves the runner: the dump is
+# encrypted (AES-256) before upload, and no artifact is kept on GitHub.
+#
+# Runs every Sunday at 03:17 Cairo time, and on demand (Actions → Weekly
+# database backup → Run workflow). GitHub emails you if a run fails.
+# Setup and restore: BACKUP.md.
+name: Weekly database backup
+
+on:
+  schedule:
+    - cron: "17 1 * * 0" # Sunday 01:17 UTC = 03:17 Cairo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.repository == 'Mosapmohamd/ecobel-accounting-system'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # pg_dump must be at least the server's major version (Supabase: 17).
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Back up, encrypt and upload
+        env:
+          # Supabase session pooler URL (IPv4; GitHub runners have no IPv6).
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          SFTP_PRIVATE_KEY: ${{ secrets.SFTP_PRIVATE_KEY }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+          SFTP_DIR: ${{ vars.SFTP_DIR || 'ecobel-backups' }}
+          KEEP_BACKUPS: ${{ vars.KEEP_BACKUPS || '12' }}
+        run: bash ops/backup/backup.sh

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import models, schemas, auth
 from ..database import get_db
 
-router = APIRouter(prefix="/merchandising", tags=["Merchandising"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/merchandising", tags=["Merchandising"], dependencies=[Depends(auth.require_admin)])
 
 
 def _product_issue(p: models.Product) -> str | None:

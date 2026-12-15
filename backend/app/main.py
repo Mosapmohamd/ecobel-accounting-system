@@ -11,7 +11,7 @@ from .security_log import SecurityLogMiddleware
 from .security import DOCS_SETTINGS, BodySizeLimitMiddleware, SecurityHeadersMiddleware, check_production_config
 from .auth import SECRET_KEY
 from . import models  # noqa: F401  (registers every table on Base.metadata)
-from .database import check_schema_matches_models
+from .database import DATABASE_URL, check_schema_matches_models
 from .routers import (
     auth_router, categories, products, inventory, b2b, free_distribution,
     finance, reports, coupons, online_orders, web_analytics, offers, routines,
@@ -44,7 +44,7 @@ FRONTEND_ORIGINS = os.getenv(
     "FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
 FRONTEND_ORIGINS = [o.strip() for o in FRONTEND_ORIGINS if o.strip()]
-check_production_config(SECRET_KEY, FRONTEND_ORIGINS)
+check_production_config(SECRET_KEY, FRONTEND_ORIGINS, DATABASE_URL)
 
 # Product photos are up to 5 MB; everything else is small JSON.
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=6_000_000)

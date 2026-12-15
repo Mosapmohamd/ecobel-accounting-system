@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth
 from ..database import get_db
 
-router = APIRouter(prefix="/categories", tags=["Categories"], dependencies=[Depends(auth.get_current_user)])
+router = APIRouter(prefix="/categories", tags=["Categories"], dependencies=[Depends(auth.require_admin)])
 
 
 def _same_name(db: Session, name: str):
