@@ -157,7 +157,7 @@ export default function CouponsPage() {
                 <th>الخصم</th>
                 <th>الحد الأدنى</th>
                 <th>التحديد</th>
-                <th></th>
+                <th><span className="sr-only">إجراءات</span></th>
               </tr>
             </thead>
             <tbody>

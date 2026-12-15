@@ -1,24 +1,28 @@
+import { lazy } from 'react';
 import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/Toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import ProductsPage from './pages/ProductsPage';
-import CategoriesPage from './pages/CategoriesPage';
-import B2BPage from './pages/B2BPage';
-import FreeDistributionPage from './pages/FreeDistributionPage';
-import FinancePage from './pages/FinancePage';
-import CouponsPage from './pages/CouponsPage';
-import OnlineOrdersPage from './pages/OnlineOrdersPage';
-import IntegrationsPage from './pages/IntegrationsPage';
-import SalesAnalyticsPage from './pages/SalesAnalyticsPage';
-import OffersPage from './pages/OffersPage';
-import RoutinesPage from './pages/RoutinesPage';
-import ShippingRatesPage from './pages/ShippingRatesPage';
-import ReportsPage from './pages/ReportsPage';
-import ReviewsPage from './pages/ReviewsPage';
-import MerchandisingPage from './pages/MerchandisingPage';
+
+// Each page is its own chunk: the login screen and the first page load only
+// what they use. Layout shows a loading state while a page's chunk arrives.
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage'));
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
+const B2BPage = lazy(() => import('./pages/B2BPage'));
+const FreeDistributionPage = lazy(() => import('./pages/FreeDistributionPage'));
+const FinancePage = lazy(() => import('./pages/FinancePage'));
+const CouponsPage = lazy(() => import('./pages/CouponsPage'));
+const OnlineOrdersPage = lazy(() => import('./pages/OnlineOrdersPage'));
+const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage'));
+const SalesAnalyticsPage = lazy(() => import('./pages/SalesAnalyticsPage'));
+const OffersPage = lazy(() => import('./pages/OffersPage'));
+const RoutinesPage = lazy(() => import('./pages/RoutinesPage'));
+const ShippingRatesPage = lazy(() => import('./pages/ShippingRatesPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
+const MerchandisingPage = lazy(() => import('./pages/MerchandisingPage'));
 
 function RequireAuth({ children }: { children: React.ReactElement }) {
   const { isAuthenticated } = useAuth();

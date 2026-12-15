@@ -117,7 +117,7 @@ export default function CategoriesPage() {
         ) : (
           <table>
             <thead>
-              <tr><th>الفئة</th><th>منتجات ظاهرة</th><th>منتجات مؤرشفة</th><th></th></tr>
+              <tr><th>الفئة</th><th>منتجات ظاهرة</th><th>منتجات مؤرشفة</th><th><span className="sr-only">إجراءات</span></th></tr>
             </thead>
             <tbody>
               {categories.map((c) => (

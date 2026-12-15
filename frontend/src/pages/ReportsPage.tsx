@@ -21,6 +21,7 @@ export default function ReportsPage() {
             action={
               <div style={{ display: 'flex', gap: 8 }}>
                 <select
+                  aria-label="مصدر الحركة"
                   value={financeSource}
                   onChange={(e) => setFinanceSource(e.target.value as FinanceSource | '')}
                   style={{ border: '1px solid var(--color-line)', borderRadius: 6, padding: '8px 10px', fontSize: 13 }}

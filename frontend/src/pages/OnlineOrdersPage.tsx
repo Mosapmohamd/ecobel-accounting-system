@@ -132,7 +132,7 @@ export default function OnlineOrdersPage() {
                 <th>الإجمالي</th>
                 <th>الحالة</th>
                 <th>تحديث</th>
-                <th></th>
+                <th><span className="sr-only">إجراءات</span></th>
               </tr>
             </thead>
             <tbody>

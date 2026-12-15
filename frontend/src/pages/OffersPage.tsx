@@ -276,28 +276,25 @@ export default function OffersPage() {
           })}
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, padding: '14px 22px', alignItems: 'center' }}>
+        <div className="filter-bar">
           <input
             type="search"
+            className="filter-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="ابحثي باسم العرض..."
             aria-label="بحث في العروض"
-            style={{ flex: '1 1 200px', minWidth: 0 }}
           />
-          <select value={type} onChange={(e) => { setType(e.target.value as OfferListType | ''); setOffset(0); }} aria-label="نوع العرض" style={{ minWidth: 0 }}>
+          <select value={type} onChange={(e) => { setType(e.target.value as OfferListType | ''); setOffset(0); }} aria-label="نوع العرض">
             <option value="">كل الأنواع</option>
             {(Object.keys(TYPE_LABEL) as OfferListType[]).map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
           </select>
-          <select value={sort} onChange={(e) => { setSort(e.target.value as PromotionSort); setOffset(0); }} aria-label="ترتيب" style={{ minWidth: 0 }}>
-            {(Object.keys(SORT_LABEL) as PromotionSort[]).map((s) => <option key={s} value={s}>ترتيب: {SORT_LABEL[s]}</option>)}
-          </select>
-        </div>
-        <div style={{ display: 'flex', gap: 10, padding: '0 22px 12px', alignItems: 'center' }}>
-          <label htmlFor="offers-state" style={{ fontSize: 12.5, color: 'var(--color-ink-muted)' }}>الحالة</label>
-          <select id="offers-state" value={state} onChange={(e) => { setState(e.target.value as PromotionState | ''); setOffset(0); }} style={{ minWidth: 0 }}>
-            <option value="">الكل</option>
+          <select value={state} onChange={(e) => { setState(e.target.value as PromotionState | ''); setOffset(0); }} aria-label="حالة العرض">
+            <option value="">كل الحالات</option>
             {(Object.keys(STATE_LABEL) as PromotionState[]).map((s) => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}
+          </select>
+          <select value={sort} onChange={(e) => { setSort(e.target.value as PromotionSort); setOffset(0); }} aria-label="ترتيب">
+            {(Object.keys(SORT_LABEL) as PromotionSort[]).map((s) => <option key={s} value={s}>ترتيب: {SORT_LABEL[s]}</option>)}
           </select>
         </div>
 
