@@ -64,6 +64,10 @@ class Product(Base):
     category_id = Column(String, ForeignKey("categories.id"), nullable=False)
     sku = Column(String, unique=True, nullable=True)
     sale_price = Column(Float, nullable=False, default=0)      # سعر البيع للمستهلك
+    # "السعر قبل الخصم": shown struck through on the storefront next to the
+    # price. Display only — orders, offers, reports and stock never read it;
+    # they all use sale_price. Always above sale_price when set.
+    compare_at_price = Column(Float, nullable=True)
     quantity = Column(Integer, nullable=False, default=0)      # الكمية الحالية بالمخزن
     low_stock_threshold = Column(Integer, nullable=False, default=10)
     is_active = Column(Boolean, default=True)

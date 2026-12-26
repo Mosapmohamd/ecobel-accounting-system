@@ -214,6 +214,7 @@ function ProductFormModal({
   const [newCategoryName, setNewCategoryName] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
   const [salePrice, setSalePrice] = useState(initial ? String(initial.sale_price) : '');
+  const [compareAt, setCompareAt] = useState(initial?.compare_at_price != null ? String(initial.compare_at_price) : '');
   const [quantity, setQuantity] = useState('');
   const [threshold, setThreshold] = useState(String(initial?.low_stock_threshold ?? 10));
   const [shortDescription, setShortDescription] = useState(initial?.short_description ?? '');
@@ -254,12 +255,18 @@ function ProductFormModal({
       setError('سعر البيع لازم يكون رقم صفر أو أكتر');
       return;
     }
+    const compare = compareAt.trim() === '' ? null : Number(compareAt);
+    if (compare !== null && (!Number.isFinite(compare) || compare <= price)) {
+      setError('السعر قبل الخصم لازم يكون أكبر من سعر البيع (أو سيبه فاضي)');
+      return;
+    }
     setError(null);
     setSaving(true);
     const fields = {
       name: name.trim(),
       category_id: categoryId,
       sale_price: price,
+      compare_at_price: compare,
       low_stock_threshold: Number(threshold) || 10,
       short_description: shortDescription.trim() || null,
       description: description.trim() || null,
@@ -330,6 +337,21 @@ function ProductFormModal({
           <div className="field">
             <label htmlFor="pf-price">سعر البيع (ج.م)</label>
             <input id="pf-price" type="number" min={0} step="0.01" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="pf-compare">السعر قبل الخصم (ج.م) — اختياري</label>
+            <input
+              id="pf-compare"
+              type="number"
+              min={0}
+              step="0.01"
+              value={compareAt}
+              onChange={(e) => setCompareAt(e.target.value)}
+              aria-describedby="pf-compare-hint"
+            />
+            <span id="pf-compare-hint" className="field-hint">
+              بيظهر مشطوب جنب السعر على الموقع بس. التقارير والأوردرات بتستخدم سعر البيع.
+            </span>
           </div>
           <div className="field">
             <label htmlFor="pf-threshold">حد التنبيه بانخفاض المخزون</label>

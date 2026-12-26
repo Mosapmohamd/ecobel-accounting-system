@@ -28,6 +28,7 @@ const FIELD_LABELS: Record<string, string> = {
   phone: 'رقم التليفون',
   sku: 'SKU',
   sale_price: 'السعر',
+  compare_at_price: 'السعر قبل الخصم',
   offer_price: 'سعر العرض',
   quantity: 'الكمية',
   quantity_change: 'الكمية',
