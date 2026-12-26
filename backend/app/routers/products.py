@@ -92,6 +92,11 @@ def update_product(product_id: str, payload: schemas.ProductUpdate, db: Session 
         if not db.get(models.Category, data["category_id"]):
             raise HTTPException(404, "الفئة غير موجودة")
 
+    if "sale_price" in data or "compare_at_price" in data:
+        new_compare = data.get("compare_at_price", product.compare_at_price)
+        if new_compare is not None and new_compare <= data.get("sale_price", product.sale_price):
+            raise HTTPException(400, schemas.COMPARE_AT_MESSAGE)
+
     new_name = data.get("name", product.name)
     new_category_id = data.get("category_id", product.category_id)
     duplicate = (

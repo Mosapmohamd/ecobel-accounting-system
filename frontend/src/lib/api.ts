@@ -50,6 +50,8 @@ export interface Product {
   category_name: string;
   sku: string | null;
   sale_price: number;
+  /** "السعر قبل الخصم": shown struck through on the storefront. Display only; above sale_price when set. */
+  compare_at_price: number | null;
   quantity: number;
   low_stock_threshold: number;
   is_active: boolean;

@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime, timedelta
 from enum import Enum as PyEnum
 from typing import Optional, List, Literal
-from pydantic import AliasPath, BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 from . import cairo_time
 from .models import MovementType, RecipientType, FinanceEntryType, CouponDiscountType, OrderStatus
@@ -131,11 +131,15 @@ def _clean_text(v: Optional[str]) -> Optional[str]:
     return v or None
 
 
+COMPARE_AT_MESSAGE = "السعر قبل الخصم لازم يكون أكبر من سعر البيع"
+
+
 class ProductCreate(BaseModel):
     name: str
     category_id: str
     sku: Optional[str] = None
     sale_price: float = Field(0, ge=0)
+    compare_at_price: Optional[float] = Field(None, gt=0)  # "السعر قبل الخصم", display only
     quantity: int = Field(0, ge=0)
     low_stock_threshold: int = Field(10, ge=0)
     short_description: Optional[str] = Field(None, max_length=SHORT_DESCRIPTION_MAX)
@@ -144,12 +148,19 @@ class ProductCreate(BaseModel):
     _name = field_validator("name")(classmethod(lambda cls, v: _clean_name(v)))
     _texts = field_validator("short_description", "description")(classmethod(lambda cls, v: _clean_text(v)))
 
+    @model_validator(mode="after")
+    def _compare_at_above_price(self):
+        if self.compare_at_price is not None and self.compare_at_price <= self.sale_price:
+            raise ValueError(COMPARE_AT_MESSAGE)
+        return self
+
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
     category_id: Optional[str] = None
     sku: Optional[str] = None
     sale_price: Optional[float] = Field(None, ge=0)
+    compare_at_price: Optional[float] = Field(None, gt=0)  # null clears it
     low_stock_threshold: Optional[int] = Field(None, ge=0)
     is_active: Optional[bool] = None
     short_description: Optional[str] = Field(None, max_length=SHORT_DESCRIPTION_MAX)
@@ -190,6 +201,7 @@ class ProductOut(BaseModel):
     category_name: str
     sku: Optional[str]
     sale_price: float
+    compare_at_price: Optional[float] = None
     quantity: int
     low_stock_threshold: int
     is_active: bool
