@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth, revenue
 from ..database import get_db
 
-router = APIRouter(prefix="/finance", tags=["Finance"], dependencies=[Depends(auth.require_admin)])
+router = APIRouter(prefix="/finance", tags=["Finance"], dependencies=[Depends(auth.require_read("finance"))])
 
 
 @router.get("/entries", response_model=List[schemas.FinanceEntryOut])

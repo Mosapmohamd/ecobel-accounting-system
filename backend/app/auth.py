@@ -95,23 +95,80 @@ def get_current_user(request: Request, token: str = Depends(oauth2_scheme), db: 
     return user
 
 
+# Roles create_admin.py can set. "viewer" needs a page list, so it is created
+# from Settings → Staff accounts only.
 STAFF_ROLES = ("admin", "orders")
+ALL_ROLES = STAFF_ROLES + ("viewer",)
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+# What a "viewer" may READ, per page the admin ticks (the key is stored in
+# users.permissions). The values are router names (app/routers/<name>.py): a
+# page also reads from the routers it fills its lists from (a product picker,
+# categories…), so those are listed with it. Writes are never allowed to a
+# viewer — only an admin changes data. Settings → Integrations and Staff
+# accounts are admin-only and not listed here.
+SECTION_READS = {
+    "dashboard": ("reports", "products"),
+    "products": ("products", "categories", "inventory"),
+    "categories": ("categories",),
+    "b2b": ("b2b", "products"),
+    "free_distribution": ("free_distribution", "products"),
+    "finance": ("finance",),
+    "reports": ("reports", "report_exports"),
+    "online_orders": ("online_orders", "order_returns"),
+    "merchandising": ("merchandising", "products", "routines"),
+    "offers": ("offers", "promotions", "products", "categories", "shipping_rates"),
+    "routines": ("routines", "products"),
+    "coupons": ("coupons",),
+    "shipping_rates": ("shipping_rates",),
+    "reviews": ("reviews",),
+    "sales_analytics": ("web_analytics",),
+}
+SECTIONS = tuple(SECTION_READS)
 
 
-def _require_roles(*roles: str):
-    """A dependency that lets the request through only for staff whose role is
-    one of `roles`. Every router uses one of the two below (a test checks that
-    no route is left with sign-in alone)."""
+def _forbidden(detail: str = "حسابك مش مسموح له بالصفحة دي"):
+    return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
-    def check(user: models.User = Depends(get_current_user)) -> models.User:
-        if user.role not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="حسابك مش مسموح له بالصفحة دي")
-        return user
 
+def _viewer_can_read(user: models.User, request: Request, router: str) -> bool:
+    return (
+        user.role == "viewer"
+        and request.method in SAFE_METHODS
+        and any(router in SECTION_READS.get(section, ()) for section in user.permission_list)
+    )
+
+
+def require_admin(user: models.User = Depends(get_current_user)) -> models.User:
+    """Admin only (staff accounts, integrations). A test checks that every
+    router uses this or one of the checks below, never sign-in alone."""
+    if user.role != "admin":
+        raise _forbidden()
+    return user
+
+
+def require_read(router: str):
+    """A router's dependency: an admin does everything; a "viewer" may only
+    READ it, and only if one of their pages includes it. `router` is the
+    module name, which the tests compare with the router's file."""
+
+    def check(request: Request, user: models.User = Depends(get_current_user)) -> models.User:
+        if user.role == "admin" or _viewer_can_read(user, request, router):
+            return user
+        if user.role == "viewer" and request.method not in SAFE_METHODS:
+            raise _forbidden("حسابك للعرض فقط — مينفعش تعدّل")
+        raise _forbidden()
+
+    check.router = router
     return check
 
 
-# Everything except website orders: products, stock, finance, reports, store settings.
-require_admin = _require_roles("admin")
-# Website orders, their status history and returns.
-require_orders = _require_roles("admin", "orders")
+def require_orders(request: Request, user: models.User = Depends(get_current_user)) -> models.User:
+    """Website orders and their returns: an admin or an "orders" account does
+    everything; a "viewer" with the orders page may only read."""
+    if user.role in ("admin", "orders") or _viewer_can_read(user, request, "online_orders"):
+        return user
+    if user.role == "viewer" and request.method not in SAFE_METHODS and "online_orders" in user.permission_list:
+        raise _forbidden("حسابك للعرض فقط — مينفعش تعدّل")
+    raise _forbidden()

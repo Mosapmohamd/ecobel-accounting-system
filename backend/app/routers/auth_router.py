@@ -34,7 +34,7 @@ def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db
     login_throttle.record_success(db, "staff", identifier)
     security_log.event("login.succeeded", actor="staff", user=user.username, role=user.role, ip=ip)
     access_token = auth.create_access_token(data={"sub": user.username})
-    return {"access_token": access_token, "token_type": "bearer", "role": user.role}
+    return {"access_token": access_token, "token_type": "bearer", "role": user.role, "permissions": user.permission_list}
 
 
 @router.get("/me", response_model=schemas.StaffMe)

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import models, revenue, schemas, auth
 from ..database import get_db
 
-router = APIRouter(prefix="/reports", tags=["Reports"], dependencies=[Depends(auth.require_admin)])
+router = APIRouter(prefix="/reports", tags=["Reports"], dependencies=[Depends(auth.require_read("reports"))])
 
 Period = Literal["today", "month", "quarter", "year"]
 

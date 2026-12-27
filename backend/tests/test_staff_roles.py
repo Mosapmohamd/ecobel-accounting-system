@@ -43,6 +43,9 @@ def api_routes():
             yield method.upper(), path, concrete
 
 
+ADMIN_ONLY_ROUTERS = {"integrations", "staff_accounts"}
+
+
 def test_every_router_requires_a_role():
     """A new router that only checks sign-in would let an orders account in."""
     for info in pkgutil.iter_modules(routers.__path__):
@@ -50,8 +53,14 @@ def test_every_router_requires_a_role():
             continue
         router = importlib.import_module(f"app.routers.{info.name}").router
         calls = [d.dependency for d in router.dependencies]
-        expected = auth.require_orders if info.name in ("online_orders", "order_returns") else auth.require_admin
-        assert calls == [expected], f"app/routers/{info.name}.py must depend on exactly one role check"
+        assert len(calls) == 1, f"app/routers/{info.name}.py must depend on exactly one role check"
+        if info.name in ("online_orders", "order_returns"):
+            assert calls == [auth.require_orders]
+        elif info.name in ADMIN_ONLY_ROUTERS:
+            assert calls == [auth.require_admin]
+        else:
+            # require_read("<this module's name>"): a viewer's pages are matched by that name.
+            assert getattr(calls[0], "router", None) == info.name, f"app/routers/{info.name}.py: use auth.require_read('{info.name}')"
 
 
 def test_orders_account_is_refused_everywhere_but_orders():
@@ -84,7 +93,7 @@ def test_login_and_me_report_the_role():
     r = client.post("/auth/login", data={"username": ORDERS, "password": PASSWORD})
     assert r.status_code == 200 and r.json()["role"] == "orders"
     me = client.get("/auth/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"})
-    assert me.status_code == 200 and me.json() == {"username": ORDERS, "full_name": None, "role": "orders"}
+    assert me.status_code == 200 and me.json() == {"username": ORDERS, "full_name": None, "role": "orders", "permissions": []}
 
 
 def test_role_change_applies_to_an_existing_session():

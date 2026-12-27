@@ -2,6 +2,11 @@
 to this dashboard. Admin only (a test checks every router has exactly one role
 check). Accounts are the `users` table; nothing here changes the schema.
 
+Roles: "admin" (everything), "orders" (website orders + returns, can edit
+them) and "viewer" (READ-ONLY on the pages ticked for the account —
+auth.SECTION_READS). Only an admin edits data; managing accounts stays
+admin-only and can't be delegated.
+
 Rules that keep the system from locking itself out:
   * the last admin can't be demoted or deleted;
   * an admin can't delete their own account or change their own role (ask
@@ -48,6 +53,7 @@ def create_account(payload: schemas.StaffAccountCreate, db: Session = Depends(ge
         hashed_password=auth.hash_password(payload.password),
         full_name=payload.full_name,
         role=payload.role,
+        permissions=",".join(payload.permissions),
     )
     db.add(user)
     db.commit()
@@ -70,8 +76,14 @@ def update_account(
             raise HTTPException(400, "مينفعش تغيّر صلاحية حسابك — اطلب من إداري تاني")
         if user.role == "admin" and _admin_count(db) <= 1:
             raise HTTPException(400, "ده آخر حساب إدارة — لازم يفضل حساب إدارة واحد على الأقل")
-    for field, value in changes.items():
-        setattr(user, field, value)
+    role = changes.get("role", user.role)
+    pages = changes.get("permissions", user.permission_list) if role == "viewer" else []
+    if role == "viewer" and not pages:
+        raise HTTPException(400, "اختار صفحة واحدة على الأقل للحساب ده")
+    if "full_name" in changes:
+        user.full_name = changes["full_name"]
+    user.role = role
+    user.permissions = ",".join(pages)
     db.commit()
     db.refresh(user)
     return user

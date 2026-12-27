@@ -16,8 +16,8 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      const role = await login(username, password);
-      navigate(role ? homeFor(role) : '/');
+      const { role, permissions } = await login(username, password);
+      navigate(role ? homeFor(role, permissions) : '/');
     } catch {
       setError('اسم المستخدم أو كلمة المرور غير صحيحة');
     } finally {

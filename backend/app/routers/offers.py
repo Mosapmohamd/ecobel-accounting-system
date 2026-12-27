@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import auth, cairo_time, models, schemas
 from ..database import get_db
 
-router = APIRouter(prefix="/offers", tags=["Offers"], dependencies=[Depends(auth.require_admin)])
+router = APIRouter(prefix="/offers", tags=["Offers"], dependencies=[Depends(auth.require_read("offers"))])
 
 
 # The title is what customers see on the storefront next to the offer price.

@@ -4,14 +4,33 @@ import { useToast } from '../lib/toast';
 import { useAuth } from '../context/AuthContext';
 import { apiErrorMessage, staffApi, type StaffAccount } from '../lib/api';
 import { generatePassword, isValidStaffUsername, STAFF_PASSWORD_MIN } from '../lib/passwords';
-import { ROLE_LABELS, type StaffRole } from '../lib/roles';
+import { ROLE_LABELS, SECTIONS, type StaffRole } from '../lib/roles';
 import { useConfirm } from '../lib/useConfirm';
 
-const ROLES: StaffRole[] = ['orders', 'admin'];
+const ROLES: StaffRole[] = ['viewer', 'orders', 'admin'];
 const ROLE_HINTS: Record<StaffRole, string> = {
-  orders: 'يفتح طلبات الموقع ومرتجعاتها بس',
-  admin: 'يفتح كل صفحات اللوحة ويدير الحسابات',
+  viewer: 'يشوف الصفحات اللي تختارها بس، ومش بيعدّل أي حاجة',
+  orders: 'يفتح طلبات الموقع ومرتجعاتها ويشتغل عليها (يغيّر الحالة)',
+  admin: 'يفتح كل صفحات اللوحة، يعدّل، ويدير الحسابات',
 };
+
+function PagesField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const toggle = (key: string) => onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
+  return (
+    <fieldset className="field" style={{ marginBottom: 14, border: 0, padding: 0 }}>
+      <legend style={{ fontWeight: 600, marginBottom: 6 }}>الصفحات اللي يقدر يشوفها</legend>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '6px 12px' }}>
+        {SECTIONS.map((s) => (
+          <label key={s.key} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5 }}>
+            <input type="checkbox" checked={value.includes(s.key)} onChange={() => toggle(s.key)} />
+            {s.label}
+          </label>
+        ))}
+      </div>
+      <span className="field-hint">عرض فقط — التعديل للإدارة بس. الإعدادات والحسابات للإدارة دايمًا.</span>
+    </fieldset>
+  );
+}
 
 function PasswordField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
@@ -40,7 +59,8 @@ function PasswordField({ id, value, onChange }: { id: string; value: string; onC
 function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (a: StaffAccount) => void }) {
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<StaffRole>('orders');
+  const [role, setRole] = useState<StaffRole>('viewer');
+  const [pages, setPages] = useState<string[]>([]);
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +68,10 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (a: Staf
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const name = username.trim();
+    if (role === 'viewer' && pages.length === 0) {
+      setError('اختار صفحة واحدة على الأقل');
+      return;
+    }
     if (!isValidStaffUsername(name)) {
       setError('اسم المستخدم 3 إلى 32 حرف إنجليزي صغير أو أرقام أو . _ - بدون مسافات');
       return;
@@ -59,7 +83,9 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (a: Staf
     setSaving(true);
     setError(null);
     try {
-      onSaved(await staffApi.create({ username: name, password, full_name: fullName.trim() || undefined, role }));
+      onSaved(
+        await staffApi.create({ username: name, password, full_name: fullName.trim() || undefined, role, permissions: role === 'viewer' ? pages : [] }),
+      );
     } catch (err) {
       setError(apiErrorMessage(err, 'تعذر إنشاء الحساب'));
     } finally {
@@ -97,9 +123,59 @@ function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (a: Staf
           </select>
           <span id="st-role-hint" className="field-hint">{ROLE_HINTS[role]}</span>
         </div>
+        {role === 'viewer' && <PagesField value={pages} onChange={setPages} />}
         <PasswordField id="st-password" value={password} onChange={setPassword} />
         <div className="modal-actions">
           <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'جاري الحفظ...' : 'إنشاء الحساب'}</button>
+          <button className="btn btn-secondary" type="button" onClick={onClose} disabled={saving}>إلغاء</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function EditModal({ account, onClose, onSaved }: { account: StaffAccount; onClose: () => void; onSaved: (a: StaffAccount) => void }) {
+  const [fullName, setFullName] = useState(account.full_name ?? '');
+  const [role, setRole] = useState<StaffRole>(account.role);
+  const [pages, setPages] = useState<string[]>(account.permissions);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (role === 'viewer' && pages.length === 0) {
+      setError('اختار صفحة واحدة على الأقل');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(await staffApi.update(account.id, { full_name: fullName.trim(), role, permissions: role === 'viewer' ? pages : [] }));
+    } catch (err) {
+      setError(apiErrorMessage(err, 'تعذر حفظ التعديل'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title={`تعديل — ${account.username}`} onClose={() => !saving && onClose()}>
+      <form onSubmit={handleSubmit} noValidate>
+        {error && <div className="error-banner" role="alert">{error}</div>}
+        <div className="field" style={{ marginBottom: 14 }}>
+          <label htmlFor="st-edit-name">الاسم</label>
+          <input id="st-edit-name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={200} />
+        </div>
+        <div className="field" style={{ marginBottom: 14 }}>
+          <label htmlFor="st-edit-role">الصلاحية</label>
+          <select id="st-edit-role" value={role} onChange={(e) => setRole(e.target.value as StaffRole)} aria-describedby="st-edit-role-hint">
+            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          </select>
+          <span id="st-edit-role-hint" className="field-hint">{ROLE_HINTS[role]}</span>
+        </div>
+        {role === 'viewer' && <PagesField value={pages} onChange={setPages} />}
+        <div className="modal-actions">
+          <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ'}</button>
           <button className="btn btn-secondary" type="button" onClick={onClose} disabled={saving}>إلغاء</button>
         </div>
       </form>
@@ -156,6 +232,7 @@ export default function StaffPage() {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [resetting, setResetting] = useState<StaffAccount | null>(null);
+  const [editing, setEditing] = useState<StaffAccount | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -169,17 +246,6 @@ export default function StaffPage() {
       .finally(() => setLoading(false));
   }, []);
   useEffect(load, [load]);
-
-  async function changeRole(account: StaffAccount, role: StaffRole) {
-    if (role === account.role) return;
-    try {
-      await staffApi.update(account.id, { role });
-      toast(`تم تغيير صلاحية «${account.username}» إلى ${ROLE_LABELS[role]}`);
-    } catch (err) {
-      setError(apiErrorMessage(err, 'تعذر تغيير الصلاحية'));
-    }
-    load();
-  }
 
   function remove(account: StaffAccount) {
     confirmDialog.ask({
@@ -204,6 +270,17 @@ export default function StaffPage() {
           onSaved={(a) => {
             setAdding(false);
             toast(`تم إنشاء حساب «${a.username}» — سلّم كلمة المرور للموظف`);
+            load();
+          }}
+        />
+      )}
+      {editing && (
+        <EditModal
+          account={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(a) => {
+            setEditing(null);
+            toast(`تم حفظ تعديلات «${a.username}»`);
             load();
           }}
         />
@@ -256,21 +333,20 @@ export default function StaffPage() {
                     </td>
                     <td>{a.full_name || '—'}</td>
                     <td>
-                      {isMe ? (
-                        ROLE_LABELS[a.role]
-                      ) : (
-                        <select
-                          aria-label={`صلاحية ${a.username}`}
-                          value={a.role}
-                          onChange={(e) => changeRole(a, e.target.value as StaffRole)}
-                          style={{ border: '1px solid var(--color-line)', borderRadius: 6, padding: '5px 8px', fontSize: 13 }}
-                        >
-                          {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                        </select>
+                      {ROLE_LABELS[a.role]}
+                      {a.role === 'viewer' && (
+                        <div className="field-hint" style={{ marginTop: 2 }}>
+                          {a.permissions.map((k) => SECTIONS.find((x) => x.key === k)?.label ?? k).join('، ')}
+                        </div>
                       )}
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 8 }}>
+                        {!isMe && (
+                          <button className="btn" style={{ padding: '5px 10px', fontSize: 12.5 }} onClick={() => setEditing(a)}>
+                            تعديل
+                          </button>
+                        )}
                         <button className="btn" style={{ padding: '5px 10px', fontSize: 12.5 }} onClick={() => setResetting(a)}>
                           كلمة مرور جديدة
                         </button>

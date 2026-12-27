@@ -177,12 +177,12 @@ export async function login(username: string, password: string) {
   const { data } = await axios.post(`${API_BASE}/auth/login`, form, {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
-  return data as { access_token: string; token_type: string; role?: string };
+  return data as { access_token: string; token_type: string; role?: string; permissions?: string[] };
 }
 
 /** The signed-in account and its role (re-read on load, so a role change applies). */
 export async function fetchMe() {
-  const { data } = await api.get<{ username: string; full_name: string | null; role: string }>('/auth/me');
+  const { data } = await api.get<{ username: string; full_name: string | null; role: string; permissions?: string[] }>('/auth/me');
   return data;
 }
 
@@ -306,14 +306,16 @@ export interface StaffAccount {
   username: string;
   full_name: string | null;
   role: StaffRole;
+  /** The pages a viewer may read (empty for the other roles). */
+  permissions: string[];
   created_at: string | null;
 }
 
 export const staffApi = {
   list: () => api.get<StaffAccount[]>('/staff/').then((r) => r.data),
-  create: (payload: { username: string; password: string; full_name?: string; role: StaffRole }) =>
+  create: (payload: { username: string; password: string; full_name?: string; role: StaffRole; permissions?: string[] }) =>
     api.post<StaffAccount>('/staff/', payload).then((r) => r.data),
-  update: (id: string, payload: Partial<{ full_name: string; role: StaffRole }>) =>
+  update: (id: string, payload: Partial<{ full_name: string; role: StaffRole; permissions: string[] }>) =>
     api.patch<StaffAccount>(`/staff/${id}`, payload).then((r) => r.data),
   resetPassword: (id: string, password: string) => api.post(`/staff/${id}/password`, { password }),
   remove: (id: string) => api.delete(`/staff/${id}`),
