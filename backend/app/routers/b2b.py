@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from .. import models, schemas, auth, services
 from ..database import get_db
 
-router = APIRouter(prefix="/b2b", tags=["B2B"], dependencies=[Depends(auth.require_admin)])
+router = APIRouter(prefix="/b2b", tags=["B2B"], dependencies=[Depends(auth.require_read("b2b"))])
 
 FINANCE_CATEGORY = "مبيعات جملة B2B"
 

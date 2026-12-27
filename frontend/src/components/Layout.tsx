@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { canOpen, homeFor, ROLE_LABELS } from '../lib/roles';
+import { canOpen, homeFor, isReadOnly, ROLE_LABELS } from '../lib/roles';
 
 const navItems = [
   {
@@ -80,7 +80,7 @@ function currentPage(pathname: string): { title: string; sub: string } {
 }
 
 export default function Layout() {
-  const { username, role, logout } = useAuth();
+  const { username, role, permissions, logout } = useAuth();
   const initial = (username || 'M').charAt(0).toUpperCase();
   const location = useLocation();
   const page = currentPage(location.pathname);
@@ -117,13 +117,14 @@ export default function Layout() {
   // Until the role is known (a session from before roles, checked on load)
   // the menu stays whole: every such account is an admin.
   const sections = navItems
-    .map((section) => ({ ...section, items: section.items.filter((item) => !role || canOpen(role, item.to)) }))
+    .map((section) => ({ ...section, items: section.items.filter((item) => !role || canOpen(role, item.to, permissions)) }))
     .filter((section) => section.items.length > 0);
 
   // An account that opens a page it can't use (a bookmark, the dashboard after
   // sign-in) goes to its own home instead of a page full of errors.
-  if (role && !canOpen(role, location.pathname)) {
-    return <Navigate to={homeFor(role)} replace />;
+  const blocked = !!role && !canOpen(role, location.pathname, permissions);
+  if (blocked && canOpen(role, homeFor(role, permissions), permissions)) {
+    return <Navigate to={homeFor(role, permissions)} replace />;
   }
 
   return (
@@ -177,8 +178,27 @@ export default function Layout() {
           </div>
         </div>
         <div className="content">
+          {isReadOnly(role) && !blocked && (
+            <div
+              role="note"
+              style={{
+                marginBottom: 16,
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: 'var(--color-primary-light)',
+                color: 'var(--color-primary-ink)',
+                fontSize: 13.5,
+              }}
+            >
+              حسابك للعرض فقط — تقدر تشوف البيانات لكن مش تعدّلها.
+            </div>
+          )}
           <Suspense fallback={<div className="empty-state" role="status">جاري التحميل...</div>}>
-            <Outlet />
+            {blocked ? (
+              <div className="empty-state">مفيش صفحات متاحة لحسابك. كلّم الإدارة عشان تفتحلك الصفحات.</div>
+            ) : (
+              <Outlet />
+            )}
           </Suspense>
         </div>
       </main>

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth, services
 from ..database import get_db
 
-router = APIRouter(prefix="/inventory", tags=["Inventory"], dependencies=[Depends(auth.require_admin)])
+router = APIRouter(prefix="/inventory", tags=["Inventory"], dependencies=[Depends(auth.require_read("inventory"))])
 
 
 @router.post("/adjust", response_model=schemas.InventoryMovementOut, status_code=201)

@@ -84,6 +84,8 @@ class Token(BaseModel):
     token_type: str = "bearer"
     # So the UI can show only what the account may open; the API enforces it.
     role: Optional[str] = None
+    # The pages a "viewer" may read (empty for the other roles).
+    permissions: List[str] = []
 
 
 class StaffMe(BaseModel):
@@ -91,6 +93,7 @@ class StaffMe(BaseModel):
     username: str
     full_name: Optional[str] = None
     role: str
+    permissions: List[str] = Field(default=[], validation_alias="permission_list")
 
 
 class UserCreate(BaseModel):
@@ -120,12 +123,28 @@ def _staff_password(v: str) -> str:
     return v
 
 
+def _sections(v):
+    """Page keys a viewer may read: known keys only, no repeats, order kept."""
+    from . import auth  # not at import time: auth imports models
+
+    if v is None:
+        return v
+    unknown = [k for k in v if k not in auth.SECTIONS]
+    if unknown:
+        raise ValueError("صفحة غير معروفة في الصلاحيات")
+    return list(dict.fromkeys(v))
+
+
+StaffRoleName = Literal["admin", "orders", "viewer"]
+
+
 class StaffAccountOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     username: str
     full_name: Optional[str] = None
-    role: Literal["admin", "orders"]
+    role: StaffRoleName
+    permissions: List[str] = Field(default=[], validation_alias="permission_list")
     created_at: Optional[datetime] = None
 
 
@@ -133,7 +152,8 @@ class StaffAccountCreate(BaseModel):
     username: str
     password: str
     full_name: Optional[str] = None
-    role: Literal["admin", "orders"] = "orders"
+    role: StaffRoleName = "orders"
+    permissions: List[str] = []
 
     @field_validator("username")
     @classmethod
@@ -145,13 +165,25 @@ class StaffAccountCreate(BaseModel):
 
     _password = field_validator("password")(classmethod(lambda cls, v: _staff_password(v)))
     _full_name = field_validator("full_name")(classmethod(lambda cls, v: (v.strip() or None) if v else None))
+    _permissions = field_validator("permissions")(classmethod(lambda cls, v: _sections(v)))
+
+    @model_validator(mode="after")
+    def _viewer_needs_pages(self):
+        if self.role == "viewer" and not self.permissions:
+            raise ValueError("اختار صفحة واحدة على الأقل للحساب ده")
+        if self.role != "viewer":
+            self.permissions = []  # only a viewer's pages mean anything
+        return self
 
 
 class StaffAccountUpdate(BaseModel):
     full_name: Optional[str] = None
-    role: Optional[Literal["admin", "orders"]] = None
+    role: Optional[StaffRoleName] = None
+    permissions: Optional[List[str]] = None
 
     _role = field_validator("role", mode="before")(classmethod(lambda cls, v: _not_null(v)))
+    _permissions = field_validator("permissions", mode="before")(classmethod(lambda cls, v: _not_null(v)))
+    _permissions_known = field_validator("permissions")(classmethod(lambda cls, v: _sections(v)))
     _full_name = field_validator("full_name")(classmethod(lambda cls, v: (v.strip() or None) if v else None))
 
 

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth
 from ..database import get_db
 
-router = APIRouter(prefix="/shipping-rates", tags=["Shipping Rates"], dependencies=[Depends(auth.require_admin)])
+router = APIRouter(prefix="/shipping-rates", tags=["Shipping Rates"], dependencies=[Depends(auth.require_read("shipping_rates"))])
 
 
 @router.get("/", response_model=List[schemas.ShippingRateOut])

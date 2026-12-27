@@ -32,13 +32,21 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     full_name = Column(String, nullable=True)
     # What the account may open: "admin" (الإدارة) — everything; "orders"
-    # (مسؤول أوردرات) — website orders and their returns only. Enforced by the
-    # API (auth.require_admin / auth.require_orders), not only the UI.
-    # docs/schema-changes/2026-12-15_staff_roles.sql
+    # (مسؤول أوردرات) — website orders and their returns only; "viewer" (عرض
+    # فقط) — READ-ONLY access to the pages listed in `permissions`. Enforced
+    # by the API (app/auth.py), not only the UI.
+    # docs/schema-changes/2026-12-15_staff_roles.sql, 2026-12-27_staff_permissions.sql
     role = Column(String(16), nullable=False, default="admin", server_default="admin")
+    # Comma-separated section keys (auth.SECTION_READS) for a "viewer"; empty
+    # for the other roles. Use `permission_list`.
+    permissions = Column(Text, nullable=False, default="", server_default="")
     created_at = Column(DateTime(timezone=True), default=now)
 
-    __table_args__ = (CheckConstraint("role IN ('admin', 'orders')", name="users_role_check"),)
+    __table_args__ = (CheckConstraint("role IN ('admin', 'orders', 'viewer')", name="users_role_check"),)
+
+    @property
+    def permission_list(self) -> list:
+        return [p for p in (self.permissions or "").split(",") if p]
 
 
 # ---------------------------------------------------------------------------

@@ -79,7 +79,7 @@ def test_the_list_never_exposes_passwords():
     rows = client.get("/staff/", headers=headers(ADMIN)).json()
     assert any(r["username"] == "lister" for r in rows)
     for row in rows:
-        assert set(row) == {"id", "username", "full_name", "role", "created_at"}
+        assert set(row) == {"id", "username", "full_name", "role", "permissions", "created_at"}
 
 
 def test_username_and_password_rules():
@@ -157,3 +157,28 @@ def test_the_last_admin_is_protected(monkeypatch):
     # With another admin around, both are allowed.
     assert client.patch(f"/staff/{uid}", json={"role": "orders"}, headers=headers(ADMIN)).status_code == 200
     assert client.delete(f"/staff/{uid}", headers=headers(ADMIN)).status_code == 204
+
+
+def test_viewer_accounts_need_pages_and_know_the_valid_ones():
+    h = headers(ADMIN)
+    base = {"username": "watcher", "password": "Strong#Pass123", "role": "viewer"}
+    assert client.post("/staff/", json=base, headers=h).status_code == 422  # no pages
+    assert client.post("/staff/", json={**base, "permissions": ["nope"]}, headers=h).status_code == 422
+    r = client.post("/staff/", json={**base, "permissions": ["products", "products", "finance"]}, headers=h)
+    assert r.status_code == 201 and r.json()["permissions"] == ["products", "finance"]
+    # Pages mean nothing for other roles: dropped, never stored.
+    r = client.post("/staff/", json={**base, "username": "boss2", "role": "admin", "permissions": ["finance"]}, headers=h)
+    assert r.status_code == 201 and r.json()["permissions"] == []
+
+
+def test_changing_pages_and_roles_of_an_account():
+    h = headers(ADMIN)
+    uid = create("changer").json()["id"]  # an orders account
+    assert client.patch(f"/staff/{uid}", json={"role": "viewer"}, headers=h).status_code == 400  # no pages yet
+    r = client.patch(f"/staff/{uid}", json={"role": "viewer", "permissions": ["reviews"]}, headers=h)
+    assert r.status_code == 200 and r.json()["role"] == "viewer" and r.json()["permissions"] == ["reviews"]
+    r = client.patch(f"/staff/{uid}", json={"permissions": ["coupons", "reviews"]}, headers=h)
+    assert r.json()["permissions"] == ["coupons", "reviews"]
+    r = client.patch(f"/staff/{uid}", json={"role": "orders"}, headers=h)  # leaving viewer clears the pages
+    assert r.json()["role"] == "orders" and r.json()["permissions"] == []
+    assert client.patch(f"/staff/{uid}", json={"permissions": None}, headers=h).status_code == 422
