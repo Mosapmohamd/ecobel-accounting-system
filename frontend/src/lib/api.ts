@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { exportFilename } from './exportFilename';
+import type { StaffRole } from './roles';
 
 export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
 
@@ -297,6 +298,25 @@ export const shippingRatesApi = {
   update: (id: string, payload: Partial<{ fee: number; is_active: boolean }>) =>
     api.patch<ShippingRate>(`/shipping-rates/${id}`, payload).then((r) => r.data),
   remove: (id: string) => api.delete(`/shipping-rates/${id}`),
+};
+
+// ---------------- Staff accounts ----------------
+export interface StaffAccount {
+  id: string;
+  username: string;
+  full_name: string | null;
+  role: StaffRole;
+  created_at: string | null;
+}
+
+export const staffApi = {
+  list: () => api.get<StaffAccount[]>('/staff/').then((r) => r.data),
+  create: (payload: { username: string; password: string; full_name?: string; role: StaffRole }) =>
+    api.post<StaffAccount>('/staff/', payload).then((r) => r.data),
+  update: (id: string, payload: Partial<{ full_name: string; role: StaffRole }>) =>
+    api.patch<StaffAccount>(`/staff/${id}`, payload).then((r) => r.data),
+  resetPassword: (id: string, password: string) => api.post(`/staff/${id}/password`, { password }),
+  remove: (id: string) => api.delete(`/staff/${id}`),
 };
 
 // ---------------- Report exports (Excel) ----------------

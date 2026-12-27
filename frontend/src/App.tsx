@@ -23,6 +23,7 @@ const ShippingRatesPage = lazy(() => import('./pages/ShippingRatesPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
 const MerchandisingPage = lazy(() => import('./pages/MerchandisingPage'));
+const StaffPage = lazy(() => import('./pages/StaffPage'));
 
 function RequireAuth({ children }: { children: React.ReactElement }) {
   const { isAuthenticated } = useAuth();
@@ -60,6 +61,7 @@ function AppRoutes() {
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="merchandising" element={<MerchandisingPage />} />
         <Route path="settings/integrations" element={<IntegrationsPage />} />
+        <Route path="settings/staff" element={<StaffPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

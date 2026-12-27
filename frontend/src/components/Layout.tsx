@@ -39,7 +39,10 @@ const navItems = [
   },
   {
     group: 'الإعدادات',
-    items: [{ to: '/settings/integrations', label: 'التكاملات', icon: PlugIcon }],
+    items: [
+      { to: '/settings/integrations', label: 'التكاملات', icon: PlugIcon },
+      { to: '/settings/staff', label: 'حسابات الموظفين', icon: UsersIcon },
+    ],
   },
 ];
 
@@ -61,6 +64,7 @@ const pageSubtitles: Record<string, string> = {
   '/reviews': 'مراجعة تقييمات العملاء قبل النشر',
   '/sales-analytics': 'أداء المبيعات والمنتجات',
   '/settings/integrations': 'ربط الموقع بالخدمات الخارجية',
+  '/settings/staff': 'مين يدخل اللوحة وإيه اللي يفتحه',
 };
 
 /** The current page's nav entry: exact match for "/", otherwise the longest matching prefix. */
@@ -237,6 +241,13 @@ function TagIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="m20.59 13.41-7.17 7.17a2 2 0 0 1-2.83 0L3 13V3h10l7.59 7.59a2 2 0 0 1 0 2.82Z" />
       <circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+function UsersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
     </svg>
   );
 }
