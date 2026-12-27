@@ -106,6 +106,61 @@ class UserOut(BaseModel):
     full_name: Optional[str] = None
 
 
+# ---------------- Staff accounts (Settings → Staff) ----------------
+STAFF_PASSWORD_MIN = 10  # same floor as create_admin.py
+_STAFF_USERNAME = re.compile(r"^[a-z0-9._-]{3,32}$")
+
+
+def _staff_password(v: str) -> str:
+    if len(v) < STAFF_PASSWORD_MIN:
+        raise ValueError(f"كلمة المرور لازم تكون {STAFF_PASSWORD_MIN} حروف أو أرقام على الأقل")
+    if len(v.encode("utf-8")) > 72:
+        # bcrypt reads only the first 72 bytes: refuse rather than silently cut.
+        raise ValueError("كلمة المرور طويلة جدًا (الحد الأقصى 72 حرف)")
+    return v
+
+
+class StaffAccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    username: str
+    full_name: Optional[str] = None
+    role: Literal["admin", "orders"]
+    created_at: Optional[datetime] = None
+
+
+class StaffAccountCreate(BaseModel):
+    username: str
+    password: str
+    full_name: Optional[str] = None
+    role: Literal["admin", "orders"] = "orders"
+
+    @field_validator("username")
+    @classmethod
+    def _username(cls, v: str) -> str:
+        v = v.strip()
+        if not _STAFF_USERNAME.match(v):
+            raise ValueError("اسم المستخدم 3 إلى 32 حرف إنجليزي صغير أو أرقام أو . _ - بدون مسافات")
+        return v
+
+    _password = field_validator("password")(classmethod(lambda cls, v: _staff_password(v)))
+    _full_name = field_validator("full_name")(classmethod(lambda cls, v: (v.strip() or None) if v else None))
+
+
+class StaffAccountUpdate(BaseModel):
+    full_name: Optional[str] = None
+    role: Optional[Literal["admin", "orders"]] = None
+
+    _role = field_validator("role", mode="before")(classmethod(lambda cls, v: _not_null(v)))
+    _full_name = field_validator("full_name")(classmethod(lambda cls, v: (v.strip() or None) if v else None))
+
+
+class StaffPasswordReset(BaseModel):
+    password: str
+
+    _password = field_validator("password")(classmethod(lambda cls, v: _staff_password(v)))
+
+
 # ---------------- Products ----------------
 SHORT_DESCRIPTION_MAX = 400
 DESCRIPTION_MAX = 8000

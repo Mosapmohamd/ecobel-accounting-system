@@ -16,6 +16,7 @@ from .routers import (
     auth_router, categories, products, inventory, b2b, free_distribution,
     finance, reports, coupons, online_orders, web_analytics, offers, routines,
     shipping_rates, report_exports, reviews, merchandising, promotions, order_returns, integrations,
+    staff_accounts,
 )
 from .routers.auth_router import limiter
 
@@ -83,6 +84,7 @@ app.include_router(report_exports.router)
 app.include_router(reviews.router)
 app.include_router(merchandising.router)
 app.include_router(integrations.router)
+app.include_router(staff_accounts.router)
 
 
 @app.get("/")
